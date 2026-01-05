@@ -1,26 +1,379 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0a0f;
+  --foreground: #f4f4f5;
+  --accent: #7c3aed;
+  --accent-hover: #8b5cf6;
+
+  /* Section Theme Variables */
+  --section-bg: #0a0a0f;
+  --section-bg-alt: #12121a;
+  --section-card-bg: #1a1a25;
+  --section-text: #ffffff;
+  --section-text-muted: #a1a1aa;
+  --section-footer-bg: #18181b;
+}
+
+.light {
+  --background: #f4f4f5;
+  --foreground: #18181b;
+
+  /* Section Light Theme */
+  --section-bg: #ffffff;
+  --section-bg-alt: #f8fafc;
+  --section-card-bg: #f1f5f9;
+  --section-text: #0f172a;
+  --section-text-muted: #64748b;
+  --section-footer-bg: #f1f5f9;
+
+  /* Editor Light Theme */
+  --editor-bg: #ffffff;
+  --editor-border: #e2e8f0;
+  --editor-input-bg: #f8fafc;
+  --editor-text: #0f172a;
+  --editor-text-muted: #64748b;
+}
+
+.dark {
+  --background: #0a0a0f;
+  --foreground: #f4f4f5;
+
+  /* Section Dark Theme */
+  --section-bg: #0a0a0f;
+  --section-bg-alt: #12121a;
+  --section-card-bg: #1a1a25;
+  --section-text: #ffffff;
+  --section-text-muted: #a1a1aa;
+  --section-footer-bg: #18181b;
+
+  /* Editor Dark Theme */
+  --editor-bg: #12121a;
+  --editor-border: #1a1a25;
+  --editor-input-bg: #18181b;
+  --editor-text: #ffffff;
+  --editor-text-muted: #71717a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+html.light {
+  color-scheme: light;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  overflow: hidden;
+}
+
+/* Instant theme transitions for canvas elements - Excluding hover indicator to allow smooth sliding */
+.canvas-area,
+.canvas-area *:not(.hover-indicator, .hover-indicator *),
+.preview-overlay,
+.preview-overlay * {
+  transition: background-color 0s, color 0s, border-color 0s !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
+
+.light ::-webkit-scrollbar-thumb {
+  background: #a1a1aa;
+}
+
+.light ::-webkit-scrollbar-thumb:hover {
+  background: #71717a;
+}
+
+/* Selection Styles */
+::selection {
+  background: rgba(124, 58, 237, 0.3);
+}
+
+/* Smooth transitions for all interactive elements */
+button,
+input,
+select,
+textarea {
+  transition: all 0.2s ease;
+}
+
+/* Focus styles */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Prevent text selection on drag */
+.cursor-grab {
+  user-select: none;
+}
+
+/* Craft node hover indicator */
+.craft-node {
+  position: relative;
+}
+
+.hover-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 50;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease,
+    visibility 0.2s ease !important;
+  border: 2px dashed #7c3aed;
+  border-radius: 4px;
+}
+
+.hover-label-container {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  pointer-events: auto;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+}
+
+.hover-label {
+  background: #7c3aed;
+  color: white;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 -2px 10px rgba(124, 58, 237, 0.3);
+  animation: label-fade-in 0.2s ease-out;
+}
+
+.hover-drag-handle {
+  cursor: grab;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: opacity 0.2s ease;
+}
+
+.hover-drag-handle:hover {
+  opacity: 1;
+}
+
+.hover-drag-handle:active {
+  cursor: grabbing;
+}
+
+.hover-name {
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  user-select: none;
+}
+
+.hover-edit-button,
+.hover-delete-button {
+  background: transparent;
+  border: none;
+  color: white;
+  padding: 2px;
+  border-radius: 2px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: all 0.2s ease;
+}
+
+.hover-edit-button:hover,
+.hover-delete-button:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.hover-delete-button:hover {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+@keyframes label-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+.settings-input {
+  background: var(--editor-input-bg) !important;
+  border: 1px solid var(--editor-border) !important;
+  color: var(--editor-text) !important;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.settings-label {
+  color: var(--editor-text-muted) !important;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.settings-select {
+  background: var(--editor-input-bg) !important;
+  border: 1px solid var(--editor-border) !important;
+  color: var(--editor-text) !important;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.settings-button {
+  background: var(--editor-input-bg);
+  color: var(--editor-text-muted);
+  border: 1px solid var(--editor-border);
+  transition: all 0.2s ease;
+}
+
+.settings-button:hover {
+  background: var(--editor-border);
+  color: var(--editor-text);
+}
+
+.settings-button.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+/* Glassmorphism effect */
+.glass {
+  background: rgba(18, 18, 26, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.light .glass {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, #7c3aed 0%, #ec4899 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Smooth shadow transitions */
+.shadow-transition {
+  transition: box-shadow 0.3s ease;
+}
+
+/* Input range styling */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #3f3f46;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.light input[type="range"] {
+  background: #d4d4d8;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: #7c3aed;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.2);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #7c3aed;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Color input styling */
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 2px solid #3f3f46;
+  cursor: pointer;
+  padding: 0;
+}
+
+.light input[type="color"] {
+  border: 2px solid #d4d4d8;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 6px;
+}
+
+/* Light mode specific styles */
+.light {
+  --tw-shadow-color: rgba(0, 0, 0, 0.1);
 }
