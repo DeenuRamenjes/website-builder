@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface NavItem {
     label: string;
@@ -21,6 +22,8 @@ interface BlogHeaderProps {
     ctaBgColor?: string;
     ctaTextColor?: string;
 }
+
+interface FullBlogHeaderProps extends BlogHeaderProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
@@ -41,6 +44,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const BlogHeader = ({
@@ -59,10 +63,12 @@ export const BlogHeader = ({
     ctaText = "Subscribe",
     ctaBgColor = "#06b6d4",
     ctaTextColor = "#ffffff",
-}: BlogHeaderProps) => {
+    ...animationProps
+}: FullBlogHeaderProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -71,9 +77,12 @@ export const BlogHeader = ({
 
     return (
         <header
-            ref={ref}
-            className="py-4 px-8 border-b"
-            style={{ backgroundColor, borderColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-4 px-8 border-b ${animationClassName}`}
+            style={{ backgroundColor, borderColor, ...animationStyles }}
         >
             <div className="max-w-5xl mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-2">

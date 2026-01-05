@@ -2,28 +2,36 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Spacer } from "../../Spacer";
 
-export const HeroSection = () => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+interface HeroSectionProps extends UseAnimationProps { }
 
-    const ref = useCallback(
-        (node: HTMLDivElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+export const HeroSection = ({ ...animationProps }: HeroSectionProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
+        (node: HTMLElement | null) => {
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
-        <div ref={ref} className="craft-node">
+        <div
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`craft-node ${animationClassName}`}
+            style={animationStyles}
+        >
             <Element
                 id="hero-container"
                 is={Container}
@@ -57,4 +65,7 @@ export const HeroSection = () => {
 
 HeroSection.craft = {
     displayName: "Hero Section",
+    related: {
+        settings: createUniversalSettings(commonPropMeta.animationProps),
+    },
 };

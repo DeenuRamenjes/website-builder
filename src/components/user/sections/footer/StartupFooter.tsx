@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface StartupFooterProps {
     backgroundColor?: string;
@@ -9,6 +11,32 @@ interface StartupFooterProps {
     columns?: { title: string; links: { label: string; url: string }[] }[];
     bottomText?: string;
 }
+
+interface FullStartupFooterProps extends StartupFooterProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Logo Text', group: PROP_GROUPS.CONTENT },
+    bottomText: { type: 'text', label: 'Bottom Text', group: PROP_GROUPS.CONTENT },
+    columns: {
+        type: 'array',
+        label: 'Link Columns',
+        group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            title: { type: 'text', label: 'Column Title', group: PROP_GROUPS.CONTENT },
+            links: {
+                type: 'array',
+                label: 'Links',
+                group: PROP_GROUPS.ITEMS,
+                arrayItemSchema: {
+                    label: { type: 'text', label: 'Label', group: PROP_GROUPS.CONTENT },
+                    url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
+                },
+            },
+        },
+    },
+    ...commonPropMeta.animationProps,
+};
 
 export const StartupFooter = ({
     backgroundColor = "#0f172a",
@@ -40,25 +68,26 @@ export const StartupFooter = ({
         },
     ],
     bottomText = "© 2024 LaunchKit Inc. Built with love for makers.",
-}: StartupFooterProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullStartupFooterProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <footer
-            ref={ref}
-            className="py-16 px-8 border-t border-white/10"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-16 px-8 border-t border-white/10 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-12 mb-12">
@@ -98,56 +127,7 @@ export const StartupFooter = ({
     );
 };
 
-const StartupFooterSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as StartupFooterProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">Logo Text</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: StartupFooterProps) => { props.logoText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Bottom Text</label>
-                <input
-                    type="text"
-                    value={props.bottomText || ""}
-                    onChange={(e) => setProp((props: StartupFooterProps) => { props.bottomText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Columns (JSON)</label>
-                <textarea
-                    value={JSON.stringify(props.columns, null, 2)}
-                    onChange={(e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.value);
-                            setProp((props: StartupFooterProps) => { props.columns = parsed; });
-                        } catch (err) { }
-                    }}
-                    className="settings-input w-full h-48 font-mono text-[11px]"
-                />
-            </div>
-            <div>
-                <label className="block text-xs font-medium mb-1.5 text-zinc-500 dark:text-zinc-400">Background Color</label>
-                <input
-                    type="text"
-                    value={props.backgroundColor || "#0f172a"}
-                    onChange={(e) => setProp((props: StartupFooterProps) => { props.backgroundColor = e.target.value; })}
-                    className="w-full px-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white"
-                />
-            </div>
-        </div>
-    );
-};
 
 StartupFooter.craft = {
     displayName: "Startup Footer",
@@ -183,6 +163,6 @@ StartupFooter.craft = {
         bottomText: "© 2024 LaunchKit Inc. Built with love for makers.",
     },
     related: {
-        settings: StartupFooterSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

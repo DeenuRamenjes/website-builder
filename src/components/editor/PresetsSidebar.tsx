@@ -10,6 +10,7 @@ import { useTheme } from "../ThemeProvider";
 import {
     Text, Button, Container, Image, Heading, Card, CardTop, CardBottom,
     Divider, Spacer, Video, Badge, Input, List, Icon, Avatar, Stat, Emoji, Link as UserLink,
+    DynamicItemsGrid, DynamicCard,
     HeroSection, FeaturesSection, CTASection, GallerySection, FooterSection,
     PricingSection, TestimonialsSection, TeamSection, ContactSection, FAQSection,
     PortfolioSection, SkillsSection, TimelineSection,
@@ -25,7 +26,8 @@ import {
     PortfolioHeader, StartupHeader, BusinessHeader, AgencyHeader,
     EcommerceHeader, BlogHeader, RestaurantHeader, EventHeader,
     PortfolioFooter, StartupFooter, BusinessFooter, AgencyFooter,
-    EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter
+    EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter,
+    PricingCardItem, ServiceCardItem, TicketCardItem, TeamCardItem, ClientCardItem, FeatureCardItem
 } from "../user";
 
 // Resolver for the preview Editor context
@@ -45,7 +47,9 @@ const previewResolver = {
     PortfolioHeader, StartupHeader, BusinessHeader, AgencyHeader,
     EcommerceHeader, BlogHeader, RestaurantHeader, EventHeader,
     PortfolioFooter, StartupFooter, BusinessFooter, AgencyFooter,
-    EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter
+    EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter,
+    PricingCardItem, ServiceCardItem, TicketCardItem, TeamCardItem, ClientCardItem, FeatureCardItem,
+    DynamicItemsGrid, DynamicCard
 };
 
 interface PresetTemplate {

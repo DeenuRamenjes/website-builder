@@ -2,12 +2,13 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
 
 interface RestaurantHeroProps {
     backgroundImage?: string;
@@ -15,40 +16,45 @@ interface RestaurantHeroProps {
     accentColor?: string;
 }
 
+interface FullRestaurantHeroProps extends RestaurantHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundImage: { type: 'image', label: 'Background Image URL', group: PROP_GROUPS.CONTENT },
     overlayColor: { type: 'color', label: 'Overlay Color', group: PROP_GROUPS.COLORS },
     accentColor: { type: 'color', label: 'Accent Color (Gold)', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const RestaurantHero = ({
     backgroundImage = "",
     overlayColor = "rgba(0,0,0,0.75)",
     accentColor = "#c9a55c",
-}: RestaurantHeroProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullRestaurantHeroProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <section
-            ref={ref}
-            className="min-h-screen flex items-center py-20 px-8 relative"
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-screen flex items-center py-20 px-8 relative ${animationClassName}`}
             style={{
                 background: backgroundImage
                     ? `linear-gradient(to bottom, ${overlayColor}, ${overlayColor}), url(${backgroundImage})`
                     : "#1a1a1a",
                 backgroundSize: "cover",
-                backgroundPosition: "center"
+                backgroundPosition: "center",
+                ...animationStyles
             }}
         >
             <div className="max-w-4xl mx-auto text-center">

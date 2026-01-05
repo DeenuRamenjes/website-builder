@@ -8,25 +8,70 @@ import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Input } from "../../Input";
 import { Spacer } from "../../Spacer";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface NewsletterSectionProps {
     gradientFrom?: string;
     gradientTo?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
 }
 
+interface FullNewsletterSectionProps extends NewsletterSectionProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
-    gradientFrom: { type: 'color', label: 'Gradient Start', group: PROP_GROUPS.COLORS },
-    gradientTo: { type: 'color', label: 'Gradient End', group: PROP_GROUPS.COLORS },
+    gradientFrom: {
+        type: 'color',
+        label: 'Gradient Start',
+        group: PROP_GROUPS.COLORS,
+    },
+    gradientTo: {
+        type: 'color',
+        label: 'Gradient End',
+        group: PROP_GROUPS.COLORS,
+    },
+    paddingTop: {
+        type: 'range',
+        label: 'Padding Top',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    paddingBottom: {
+        type: 'range',
+        label: 'Padding Bottom',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    containerWidth: {
+        type: 'range',
+        label: 'Container Width',
+        group: PROP_GROUPS.LAYOUT,
+        min: 400,
+        max: 1200,
+        step: 10,
+    },
+    ...commonPropMeta.animationProps,
 };
 
 export const NewsletterSection = ({
     gradientFrom = "#1a1a2e",
     gradientTo = "#0f0f1a",
-}: NewsletterSectionProps) => {
+    paddingTop = 80,
+    paddingBottom = 80,
+    containerWidth = 672,
+    ...animationProps
+}: FullNewsletterSectionProps) => {
     const { connectors: { connect, drag } } = useNode();
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -35,11 +80,21 @@ export const NewsletterSection = ({
 
     return (
         <section
-            ref={ref}
-            className="py-20 px-8"
-            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={animationClassName}
+            style={{
+                background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)`,
+                paddingTop: `${paddingTop}px`,
+                paddingBottom: `${paddingBottom}px`,
+                paddingLeft: '32px',
+                paddingRight: '32px',
+                ...animationStyles
+            }}
         >
-            <div className="max-w-2xl mx-auto">
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
                 <Element
                     is={Container}
                     id="newsletter-content"
@@ -93,6 +148,9 @@ NewsletterSection.craft = {
     props: {
         gradientFrom: "#1a1a2e",
         gradientTo: "#0f0f1a",
+        paddingTop: 80,
+        paddingBottom: 80,
+        containerWidth: 672,
     },
     related: {
         settings: createUniversalSettings(propMeta),

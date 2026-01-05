@@ -5,39 +5,231 @@ import { useNode, Element } from "@craftjs/core";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
-import { Icon } from "../../Icon";
 import { Spacer } from "../../Spacer";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { DynamicCard, DynamicItemsGrid } from "../../DynamicCard";
+import {
+    createUniversalSettings,
+    commonPropMeta,
+    PropMetaMap,
+    PROP_GROUPS,
+    commonCardStyleMeta,
+    defaultCardStyleProps,
+} from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
+
+interface FAQItem {
+    question: string;
+    answer: string;
+}
 
 interface FAQSectionProps {
     backgroundColor?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
+    // Card styling (from common)
     cardBgColor?: string;
+    cardPadding?: number;
+    cardBorderRadius?: number;
+    cardBorder?: string;
+    cardShadow?: string;
+    cardGap?: number;
+    // Text styling
     accentColor?: string;
+    questionColor?: string;
+    questionSize?: number;
+    answerColor?: string;
+    answerSize?: number;
+    faqs?: FAQItem[];
 }
 
+interface FullFAQSectionProps extends FAQSectionProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
-    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
-    cardBgColor: { type: 'color', label: 'Card Background', group: PROP_GROUPS.COLORS },
-    accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
+    backgroundColor: {
+        type: 'color',
+        label: 'Background Color',
+        group: PROP_GROUPS.COLORS,
+    },
+    paddingTop: {
+        type: 'range',
+        label: 'Padding Top',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    paddingBottom: {
+        type: 'range',
+        label: 'Padding Bottom',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    containerWidth: {
+        type: 'range',
+        label: 'Container Width',
+        group: PROP_GROUPS.LAYOUT,
+        min: 400,
+        max: 1200,
+        step: 10,
+    },
+    // Use common card styling meta
+    ...commonCardStyleMeta,
+    accentColor: {
+        type: 'color',
+        label: 'Accent Color',
+        group: PROP_GROUPS.COLORS,
+    },
+    questionColor: {
+        type: 'color',
+        label: 'Question Color',
+        group: PROP_GROUPS.TYPOGRAPHY,
+    },
+    questionSize: {
+        type: 'range',
+        label: 'Question Size',
+        group: PROP_GROUPS.TYPOGRAPHY,
+        min: 14,
+        max: 28,
+        step: 1,
+    },
+    answerColor: {
+        type: 'color',
+        label: 'Answer Color',
+        group: PROP_GROUPS.TYPOGRAPHY,
+    },
+    answerSize: {
+        type: 'range',
+        label: 'Answer Size',
+        group: PROP_GROUPS.TYPOGRAPHY,
+        min: 12,
+        max: 20,
+        step: 1,
+    },
+    faqs: {
+        type: 'array',
+        label: 'FAQ Items',
+        group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            question: { type: 'text', label: 'Question' },
+            answer: { type: 'textarea', label: 'Answer' },
+        }
+    },
+    ...commonPropMeta.animationProps,
+};
+
+// Default props
+const defaultProps = {
+    backgroundColor: "var(--section-bg)",
+    paddingTop: 80,
+    paddingBottom: 80,
+    containerWidth: 768,
+    ...defaultCardStyleProps,
+    cardPadding: 24,
+    cardBorderRadius: 12,
+    accentColor: "#7c3aed",
+    questionColor: "var(--section-text)",
+    questionSize: 18,
+    answerColor: "var(--section-text-muted)",
+    answerSize: 15,
+    faqs: [
+        {
+            question: "How does PageCraft work?",
+            answer: "PageCraft is a drag-and-drop website builder that allows you to create professional websites without writing a single line of code."
+        },
+        {
+            question: "Is it mobile responsive?",
+            answer: "Yes! All sections and components are built to be fully responsive."
+        },
+        {
+            question: "Can I export my website?",
+            answer: "Absolutely. You can save your design and export it as clean, production-ready code."
+        },
+        {
+            question: "Do you offer custom themes?",
+            answer: "We provide built-in light and dark themes, and you can further customize every color and style."
+        }
+    ],
 };
 
 export const FAQSection = ({
-    backgroundColor = "var(--section-bg)",
-    cardBgColor = "var(--section-card-bg)",
-    accentColor = "#7c3aed",
-}: FAQSectionProps) => {
-    const { connectors: { connect, drag } } = useNode();
+    ...animationProps
+}: Partial<FullFAQSectionProps>) => {
+    // Subscribe to ALL props via useNode to ensure re-renders when setProp is called
+    const {
+        connectors: { connect, drag },
+        backgroundColor,
+        paddingTop,
+        paddingBottom,
+        containerWidth,
+        cardBgColor,
+        cardPadding,
+        cardBorderRadius,
+        cardBorder,
+        cardShadow,
+        cardGap,
+        accentColor,
+        questionColor,
+        questionSize,
+        answerColor,
+        answerSize,
+        faqs,
+        actions: { setProp },
+    } = useNode((node) => ({
+        backgroundColor: node.data.props.backgroundColor ?? defaultProps.backgroundColor,
+        paddingTop: node.data.props.paddingTop ?? defaultProps.paddingTop,
+        paddingBottom: node.data.props.paddingBottom ?? defaultProps.paddingBottom,
+        containerWidth: node.data.props.containerWidth ?? defaultProps.containerWidth,
+        cardBgColor: node.data.props.cardBgColor ?? defaultProps.cardBgColor,
+        cardPadding: node.data.props.cardPadding ?? defaultProps.cardPadding,
+        cardBorderRadius: node.data.props.cardBorderRadius ?? defaultProps.cardBorderRadius,
+        cardBorder: node.data.props.cardBorder ?? defaultProps.cardBorder,
+        cardShadow: node.data.props.cardShadow ?? defaultProps.cardShadow,
+        cardGap: node.data.props.cardGap ?? defaultProps.cardGap,
+        accentColor: node.data.props.accentColor ?? defaultProps.accentColor,
+        questionColor: node.data.props.questionColor ?? defaultProps.questionColor,
+        questionSize: node.data.props.questionSize ?? defaultProps.questionSize,
+        answerColor: node.data.props.answerColor ?? defaultProps.answerColor,
+        answerSize: node.data.props.answerSize ?? defaultProps.answerSize,
+        faqs: node.data.props.faqs ?? defaultProps.faqs,
+    }));
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
+    // Handle clicking on an FAQ card
+    const handleCardClick = (e: React.MouseEvent, index: number) => {
+        e.stopPropagation();
+        setProp((props: Record<string, unknown>) => {
+            props.selectedItemIndex = index;
+        });
+    };
+
     return (
-        <section ref={ref} className="py-20 px-8" style={{ backgroundColor }}>
-            <div className="max-w-3xl mx-auto">
+        <section
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={animationClassName}
+            style={{
+                backgroundColor,
+                paddingTop: `${paddingTop}px`,
+                paddingBottom: `${paddingBottom}px`,
+                paddingLeft: '32px',
+                paddingRight: '32px',
+                ...animationStyles
+            }}
+        >
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
                 <Element
                     is={Container}
                     id="faq-header"
@@ -54,87 +246,46 @@ export const FAQSection = ({
 
                 <Element is={Spacer} id="faq-spacer" height={48} />
 
-                <Element
-                    is={Container}
-                    id="faq-items"
-                    backgroundColor="transparent"
-                    padding={0}
-                    flexDirection="column"
-                    gap={16}
-                    canvas
-                >
-                    {/* FAQ 1 */}
-                    <Element
-                        is={Container}
-                        id="faq-1"
-                        backgroundColor={cardBgColor}
-                        padding={24}
-                        borderRadius={12}
-                        flexDirection="column"
-                        gap={12}
-                        canvas
-                    >
-                        <Element is={Container} id="faq-1-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" alignItems="center" canvas>
-                            <Element is={Text} id="faq-1-question" text="How does PageCraft work?" fontSize={18} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Icon} id="faq-1-icon" name="ChevronDown" size={20} color={accentColor} />
-                        </Element>
-                        <Element is={Text} id="faq-1-answer" text="PageCraft is a drag-and-drop website builder that allows you to create professional websites without writing a single line of code. Simply drag components from the sidebar and customize them." fontSize={15} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* FAQ 2 */}
-                    <Element
-                        is={Container}
-                        id="faq-2"
-                        backgroundColor={cardBgColor}
-                        padding={24}
-                        borderRadius={12}
-                        flexDirection="column"
-                        gap={12}
-                        canvas
-                    >
-                        <Element is={Container} id="faq-2-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" alignItems="center" canvas>
-                            <Element is={Text} id="faq-2-question" text="Is it mobile responsive?" fontSize={18} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Icon} id="faq-2-icon" name="ChevronDown" size={20} color={accentColor} />
-                        </Element>
-                        <Element is={Text} id="faq-2-answer" text="Yes! All sections and components are built to be fully responsive. You can even preview how your site looks on tablet and mobile devices directly in the editor." fontSize={15} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* FAQ 3 */}
-                    <Element
-                        is={Container}
-                        id="faq-3"
-                        backgroundColor={cardBgColor}
-                        padding={24}
-                        borderRadius={12}
-                        flexDirection="column"
-                        gap={12}
-                        canvas
-                    >
-                        <Element is={Container} id="faq-3-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" alignItems="center" canvas>
-                            <Element is={Text} id="faq-3-question" text="Can I export my website?" fontSize={18} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Icon} id="faq-3-icon" name="ChevronDown" size={20} color={accentColor} />
-                        </Element>
-                        <Element is={Text} id="faq-3-answer" text="Absolutely. You can save your design and export it as clean, production-ready code whenever you're ready to go live." fontSize={15} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* FAQ 4 */}
-                    <Element
-                        is={Container}
-                        id="faq-4"
-                        backgroundColor={cardBgColor}
-                        padding={24}
-                        borderRadius={12}
-                        flexDirection="column"
-                        gap={12}
-                        canvas
-                    >
-                        <Element is={Container} id="faq-4-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" alignItems="center" canvas>
-                            <Element is={Text} id="faq-4-question" text="Do you offer custom themes?" fontSize={18} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Icon} id="faq-4-icon" name="ChevronDown" size={20} color={accentColor} />
-                        </Element>
-                        <Element is={Text} id="faq-4-answer" text="We provide built-in light and dark themes, and you can further customize every color and style to match your brand identity perfectly." fontSize={15} color="var(--section-text-muted)" />
-                    </Element>
-                </Element>
+                {/* Using DynamicItemsGrid instead of Element canvas */}
+                <DynamicItemsGrid gap={cardGap}>
+                    {faqs.map((faq: FAQItem, index: number) => (
+                        <DynamicCard
+                            key={index}
+                            index={index}
+                            onClick={handleCardClick}
+                            backgroundColor={cardBgColor}
+                            padding={cardPadding}
+                            borderRadius={cardBorderRadius}
+                            border={cardBorder}
+                            boxShadow={cardShadow}
+                            gap={12}
+                        >
+                            {/* Question */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <p style={{
+                                    fontSize: `${questionSize}px`,
+                                    fontWeight: 600,
+                                    color: questionColor,
+                                    margin: 0
+                                }}>
+                                    {faq.question}
+                                </p>
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={accentColor} strokeWidth="2">
+                                    <polyline points="6 9 12 15 18 9" />
+                                </svg>
+                            </div>
+                            {/* Answer */}
+                            <p style={{
+                                fontSize: `${answerSize}px`,
+                                color: answerColor,
+                                margin: 0,
+                                lineHeight: 1.6
+                            }}>
+                                {faq.answer}
+                            </p>
+                        </DynamicCard>
+                    ))}
+                </DynamicItemsGrid>
             </div>
         </section>
     );
@@ -142,11 +293,7 @@ export const FAQSection = ({
 
 FAQSection.craft = {
     displayName: "FAQ Section",
-    props: {
-        backgroundColor: "var(--section-bg)",
-        cardBgColor: "var(--section-card-bg)",
-        accentColor: "#7c3aed",
-    },
+    props: defaultProps,
     related: {
         settings: createUniversalSettings(propMeta),
     },

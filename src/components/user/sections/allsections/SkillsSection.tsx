@@ -6,115 +6,113 @@ import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Spacer } from "../../Spacer";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { DynamicItemsGrid } from "../../DynamicCard";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
+
+interface SkillItem { name: string; percentage: number; }
 
 interface SkillsSectionProps {
     backgroundColor?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
     accentColor?: string;
+    barBgColor?: string;
+    barHeight?: number;
+    skillNameColor?: string;
+    skillNameSize?: number;
+    skills?: SkillItem[];
 }
+
+interface FullSkillsSectionProps extends SkillsSectionProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    paddingTop: { type: 'range', label: 'Padding Top', group: PROP_GROUPS.LAYOUT, min: 0, max: 200, step: 4 },
+    paddingBottom: { type: 'range', label: 'Padding Bottom', group: PROP_GROUPS.LAYOUT, min: 0, max: 200, step: 4 },
+    containerWidth: { type: 'range', label: 'Container Width', group: PROP_GROUPS.LAYOUT, min: 400, max: 1200, step: 10 },
     accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
+    barBgColor: { type: 'color', label: 'Bar Background', group: PROP_GROUPS.COLORS },
+    barHeight: { type: 'range', label: 'Bar Height', group: PROP_GROUPS.LAYOUT, min: 4, max: 24, step: 2 },
+    skillNameColor: { type: 'color', label: 'Skill Name Color', group: PROP_GROUPS.TYPOGRAPHY },
+    skillNameSize: { type: 'range', label: 'Skill Name Size', group: PROP_GROUPS.TYPOGRAPHY, min: 12, max: 24, step: 1 },
+    skills: {
+        type: 'array', label: 'Skills List', group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            name: { type: 'text', label: 'Skill Name' },
+            percentage: { type: 'range', label: 'Skill Percentage', min: 0, max: 100, step: 1 },
+        }
+    },
+    ...commonPropMeta.animationProps,
 };
 
-export const SkillsSection = ({
-    backgroundColor = "var(--section-bg-alt)",
-    accentColor = "#7c3aed",
-}: SkillsSectionProps) => {
-    const { connectors: { connect, drag } } = useNode();
+const defaultProps = {
+    backgroundColor: "var(--section-bg-alt)",
+    paddingTop: 80,
+    paddingBottom: 80,
+    containerWidth: 896,
+    accentColor: "#7c3aed",
+    barBgColor: "var(--section-card-bg)",
+    barHeight: 12,
+    skillNameColor: "var(--section-text)",
+    skillNameSize: 16,
+    skills: [
+        { name: "React / Next.js", percentage: 95 },
+        { name: "Node.js", percentage: 90 },
+        { name: "TypeScript", percentage: 85 },
+        { name: "UI/UX Design", percentage: 88 }
+    ],
+};
 
-    const ref = useCallback(
-        (node: HTMLElement | null) => {
-            if (node) connect(drag(node));
-        },
-        [connect, drag]
-    );
+export const SkillsSection = ({ ...animationProps }: Partial<FullSkillsSectionProps>) => {
+    const {
+        connectors: { connect, drag },
+        backgroundColor, paddingTop, paddingBottom, containerWidth,
+        accentColor, barBgColor, barHeight, skillNameColor, skillNameSize, skills,
+        actions: { setProp },
+    } = useNode((node) => ({
+        backgroundColor: node.data.props.backgroundColor ?? defaultProps.backgroundColor,
+        paddingTop: node.data.props.paddingTop ?? defaultProps.paddingTop,
+        paddingBottom: node.data.props.paddingBottom ?? defaultProps.paddingBottom,
+        containerWidth: node.data.props.containerWidth ?? defaultProps.containerWidth,
+        accentColor: node.data.props.accentColor ?? defaultProps.accentColor,
+        barBgColor: node.data.props.barBgColor ?? defaultProps.barBgColor,
+        barHeight: node.data.props.barHeight ?? defaultProps.barHeight,
+        skillNameColor: node.data.props.skillNameColor ?? defaultProps.skillNameColor,
+        skillNameSize: node.data.props.skillNameSize ?? defaultProps.skillNameSize,
+        skills: node.data.props.skills ?? defaultProps.skills,
+    }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+    const nodeRef = useCallback((node: HTMLElement | null) => { if (node) connect(drag(node)); }, [connect, drag]);
+    const handleClick = (index: number) => { setProp((props: Record<string, unknown>) => { props.selectedItemIndex = index; }); };
 
     return (
-        <section ref={ref} className="py-20 px-8" style={{ backgroundColor }}>
-            <div className="max-w-4xl mx-auto">
-                <Element
-                    is={Container}
-                    id="skills-header"
-                    backgroundColor="transparent"
-                    padding={0}
-                    flexDirection="column"
-                    alignItems="center"
-                    gap={12}
-                    canvas
-                >
+        <section ref={(node) => { nodeRef(node); elementRef.current = node; }} className={animationClassName}
+            style={{ backgroundColor, paddingTop: `${paddingTop}px`, paddingBottom: `${paddingBottom}px`, paddingLeft: '32px', paddingRight: '32px', ...animationStyles }}>
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
+                <Element is={Container} id="skills-header" backgroundColor="transparent" padding={0} flexDirection="column" alignItems="center" gap={12} canvas>
                     <Element is={Heading} id="skills-title" text="Skills & Expertise" level={2} textAlign="center" color="var(--section-text)" />
                     <Element is={Text} id="skills-subtitle" text="Technologies and tools I work with" fontSize={18} textAlign="center" color="var(--section-text-muted)" />
                 </Element>
-
                 <Element is={Spacer} id="skills-spacer" height={48} />
-
-                <Element
-                    is={Container}
-                    id="skills-list"
-                    backgroundColor="transparent"
-                    padding={0}
-                    flexDirection="column"
-                    gap={24}
-                    canvas
-                >
-                    {/* Skill 1 */}
-                    <Element is={Container} id="skill-1" backgroundColor="transparent" padding={0} flexDirection="column" gap={8} canvas>
-                        <Element is={Container} id="skill-1-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" canvas>
-                            <Element is={Text} id="skill-1-name" text="React / Next.js" fontSize={16} fontWeight="500" color="var(--section-text)" />
-                            <Element is={Text} id="skill-1-percent" text="95%" fontSize={14} color="var(--section-text-muted)" />
-                        </Element>
-                        <div className="h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--section-card-bg)" }}>
-                            <div className="h-full rounded-full" style={{ width: "95%", background: `linear-gradient(90deg, ${accentColor} 0%, #ec4899 100%)` }} />
+                <DynamicItemsGrid gap={24}>
+                    {skills.map((skill: SkillItem, index: number) => (
+                        <div key={index} onClick={() => handleClick(index)} style={{ width: '100%', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                <span style={{ fontSize: `${skillNameSize}px`, fontWeight: 500, color: skillNameColor }}>{skill.name}</span>
+                                <span style={{ fontSize: '14px', color: 'var(--section-text-muted)' }}>{skill.percentage}%</span>
+                            </div>
+                            <div style={{ height: `${barHeight}px`, borderRadius: '999px', overflow: 'hidden', backgroundColor: barBgColor }}>
+                                <div style={{ height: '100%', width: `${skill.percentage}%`, borderRadius: '999px', background: `linear-gradient(90deg, ${accentColor} 0%, #ec4899 100%)` }} />
+                            </div>
                         </div>
-                    </Element>
-
-                    {/* Skill 2 */}
-                    <Element is={Container} id="skill-2" backgroundColor="transparent" padding={0} flexDirection="column" gap={8} canvas>
-                        <Element is={Container} id="skill-2-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" canvas>
-                            <Element is={Text} id="skill-2-name" text="Node.js" fontSize={16} fontWeight="500" color="var(--section-text)" />
-                            <Element is={Text} id="skill-2-percent" text="90%" fontSize={14} color="var(--section-text-muted)" />
-                        </Element>
-                        <div className="h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--section-card-bg)" }}>
-                            <div className="h-full rounded-full" style={{ width: "90%", background: `linear-gradient(90deg, ${accentColor} 0%, #ec4899 100%)` }} />
-                        </div>
-                    </Element>
-
-                    {/* Skill 3 */}
-                    <Element is={Container} id="skill-3" backgroundColor="transparent" padding={0} flexDirection="column" gap={8} canvas>
-                        <Element is={Container} id="skill-3-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" canvas>
-                            <Element is={Text} id="skill-3-name" text="TypeScript" fontSize={16} fontWeight="500" color="var(--section-text)" />
-                            <Element is={Text} id="skill-3-percent" text="85%" fontSize={14} color="var(--section-text-muted)" />
-                        </Element>
-                        <div className="h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--section-card-bg)" }}>
-                            <div className="h-full rounded-full" style={{ width: "85%", background: `linear-gradient(90deg, ${accentColor} 0%, #ec4899 100%)` }} />
-                        </div>
-                    </Element>
-
-                    {/* Skill 4 */}
-                    <Element is={Container} id="skill-4" backgroundColor="transparent" padding={0} flexDirection="column" gap={8} canvas>
-                        <Element is={Container} id="skill-4-header" backgroundColor="transparent" padding={0} flexDirection="row" justifyContent="space-between" canvas>
-                            <Element is={Text} id="skill-4-name" text="UI/UX Design" fontSize={16} fontWeight="500" color="var(--section-text)" />
-                            <Element is={Text} id="skill-4-percent" text="88%" fontSize={14} color="var(--section-text-muted)" />
-                        </Element>
-                        <div className="h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--section-card-bg)" }}>
-                            <div className="h-full rounded-full" style={{ width: "88%", background: `linear-gradient(90deg, ${accentColor} 0%, #ec4899 100%)` }} />
-                        </div>
-                    </Element>
-                </Element>
+                    ))}
+                </DynamicItemsGrid>
             </div>
         </section>
     );
 };
 
-SkillsSection.craft = {
-    displayName: "Skills",
-    props: {
-        backgroundColor: "var(--section-bg-alt)",
-        accentColor: "#7c3aed",
-    },
-    related: {
-        settings: createUniversalSettings(propMeta),
-    },
-};
+SkillsSection.craft = { displayName: "Skills", props: defaultProps, related: { settings: createUniversalSettings(propMeta) } };

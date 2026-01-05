@@ -3,6 +3,7 @@
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
 import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 
 interface ContainerProps {
     backgroundColor: string;
@@ -15,8 +16,13 @@ interface ContainerProps {
     minHeight: number;
     border: string;
     boxShadow: string;
+    width: string;
+    flexWrap: "nowrap" | "wrap" | "wrap-reverse";
+    style?: React.CSSProperties;
     children?: React.ReactNode;
 }
+
+interface FullContainerProps extends ContainerProps, UseAnimationProps { }
 
 export const Container = ({
     backgroundColor = "transparent",
@@ -29,8 +35,12 @@ export const Container = ({
     minHeight = 100,
     border = "none",
     boxShadow = "none",
+    width = "auto",
+    flexWrap = "nowrap",
+    style = {},
     children,
-}: Partial<ContainerProps>) => {
+    ...animationProps
+}: Partial<FullContainerProps>) => {
     const {
         connectors: { connect, drag },
         selected,
@@ -38,7 +48,9 @@ export const Container = ({
         selected: state.events.selected,
     }));
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLDivElement | null) => {
             if (node) {
                 connect(drag(node));
@@ -49,8 +61,11 @@ export const Container = ({
 
     return (
         <div
-            ref={ref}
-            className={`transition-all duration-200 craft-node ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`transition-all duration-200 craft-node ${animationClassName} ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
                 }`}
             style={{
                 backgroundColor,
@@ -64,6 +79,10 @@ export const Container = ({
                 minHeight: `${minHeight}px`,
                 border,
                 boxShadow,
+                width,
+                flexWrap,
+                ...style,
+                ...animationStyles
             }}
         >
             {children}
@@ -119,6 +138,7 @@ const propMeta = {
     },
     gap: commonPropMeta.gap,
     minHeight: commonPropMeta.minHeight,
+    ...commonPropMeta.animationProps,
 };
 
 Container.craft = {

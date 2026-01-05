@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface RestaurantFooterProps {
     backgroundColor?: string;
@@ -10,6 +12,25 @@ interface RestaurantFooterProps {
     location?: string;
     phone?: string;
 }
+
+interface FullRestaurantFooterProps extends RestaurantFooterProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Restaurant Name', group: PROP_GROUPS.CONTENT },
+    location: { type: 'text', label: 'Location', group: PROP_GROUPS.CONTENT },
+    phone: { type: 'text', label: 'Phone', group: PROP_GROUPS.CONTENT },
+    openingHours: {
+        type: 'array',
+        label: 'Opening Hours',
+        group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            day: { type: 'text', label: 'Day Range', group: PROP_GROUPS.CONTENT },
+            hours: { type: 'text', label: 'Hours', group: PROP_GROUPS.CONTENT },
+        },
+    },
+    ...commonPropMeta.animationProps,
+};
 
 export const RestaurantFooter = ({
     backgroundColor = "#1a1a1a",
@@ -21,25 +42,26 @@ export const RestaurantFooter = ({
     ],
     location = "456 Culinary Street, New York, NY 10012",
     phone = "(212) 555-0123",
-}: RestaurantFooterProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullRestaurantFooterProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <footer
-            ref={ref}
-            className="py-16 px-8 border-t border-white/5"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-16 px-8 border-t border-white/5 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-16 items-start mb-12">
@@ -84,56 +106,7 @@ export const RestaurantFooter = ({
     );
 };
 
-const RestaurantFooterSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as RestaurantFooterProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="block text-xs font-medium mb-1.5 text-zinc-500 dark:text-zinc-400">Restaurant Name</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: RestaurantFooterProps) => { props.logoText = e.target.value; })}
-                    className="w-full px-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Opening Hours (JSON)</label>
-                <textarea
-                    value={JSON.stringify(props.openingHours, null, 2)}
-                    onChange={(e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.value);
-                            setProp((props: RestaurantFooterProps) => { props.openingHours = parsed; });
-                        } catch (err) { }
-                    }}
-                    className="settings-input w-full h-32 font-mono text-[11px]"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Phone</label>
-                <input
-                    type="text"
-                    value={props.phone || ""}
-                    onChange={(e) => setProp((props: RestaurantFooterProps) => { props.phone = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Location</label>
-                <input
-                    type="text"
-                    value={props.location || ""}
-                    onChange={(e) => setProp((props: RestaurantFooterProps) => { props.location = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 RestaurantFooter.craft = {
     displayName: "Restaurant Footer",
@@ -149,6 +122,6 @@ RestaurantFooter.craft = {
         phone: "(212) 555-0123",
     },
     related: {
-        settings: RestaurantFooterSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

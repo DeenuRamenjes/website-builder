@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface Tag {
     label: string;
@@ -26,6 +27,8 @@ interface BlogFooterProps {
     authorBgColor?: string;
     copyrightColor?: string;
 }
+
+interface FullBlogFooterProps extends BlogFooterProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
@@ -51,6 +54,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const BlogFooter = ({
@@ -75,10 +79,12 @@ export const BlogFooter = ({
     authorInitials = "JD",
     authorBgColor = "#06b6d4",
     copyrightColor = "var(--section-text-muted)",
-}: BlogFooterProps) => {
+    ...animationProps
+}: FullBlogFooterProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -87,9 +93,12 @@ export const BlogFooter = ({
 
     return (
         <footer
-            ref={ref}
-            className="py-16 px-8 border-t"
-            style={{ backgroundColor, borderColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-16 px-8 border-t ${animationClassName}`}
+            style={{ backgroundColor, borderColor, ...animationStyles }}
         >
             <div className="max-w-5xl mx-auto">
                 <div className="flex flex-col md:flex-row justify-between gap-12 mb-12">

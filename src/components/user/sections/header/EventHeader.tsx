@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface EventHeaderProps {
     backgroundColor?: string;
@@ -11,31 +13,47 @@ interface EventHeaderProps {
     ctaText?: string;
 }
 
+interface FullEventHeaderProps extends EventHeaderProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Event Name', group: PROP_GROUPS.CONTENT },
+    eventDate: { type: 'text', label: 'Event Date', group: PROP_GROUPS.CONTENT },
+    ctaText: { type: 'text', label: 'CTA Button Text', group: PROP_GROUPS.CONTENT },
+    navItems: {
+        type: 'text',
+        label: 'Navigation Items (comma-separated)',
+        group: PROP_GROUPS.ITEMS,
+    },
+    ...commonPropMeta.animationProps,
+};
+
 export const EventHeader = ({
     backgroundColor = "rgba(124, 58, 237, 0.9)",
     logoText = "TechConf 2024",
     navItems = ["Schedule", "Speakers", "Tickets", "Venue"],
     eventDate = "March 15-17, 2024",
     ctaText = "Get Tickets",
-}: EventHeaderProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullEventHeaderProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <header
-            ref={ref}
-            className="py-4 px-8 backdrop-blur-md"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-4 px-8 backdrop-blur-md ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -60,54 +78,7 @@ export const EventHeader = ({
     );
 };
 
-const EventHeaderSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as EventHeaderProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">Event Name</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: EventHeaderProps) => { props.logoText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Event Date</label>
-                <input
-                    type="text"
-                    value={props.eventDate || ""}
-                    onChange={(e) => setProp((props: EventHeaderProps) => { props.eventDate = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">CTA Button Text</label>
-                <input
-                    type="text"
-                    value={props.ctaText || ""}
-                    onChange={(e) => setProp((props: EventHeaderProps) => { props.ctaText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Navigation Items (comma-separated)</label>
-                <input
-                    type="text"
-                    value={(props.navItems || []).join(", ")}
-                    onChange={(e) => setProp((props: EventHeaderProps) => {
-                        props.navItems = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
-                    })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 EventHeader.craft = {
     displayName: "Event Header",
@@ -119,6 +90,6 @@ EventHeader.craft = {
         ctaText: "Get Tickets",
     },
     related: {
-        settings: EventHeaderSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

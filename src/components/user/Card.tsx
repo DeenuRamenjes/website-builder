@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 import { Container } from "./Container";
 import { Text } from "./Text";
 import { Button } from "./Button";
@@ -12,6 +14,8 @@ interface CardProps {
     shadow: "none" | "sm" | "md" | "lg" | "xl";
     padding: number;
 }
+
+interface FullCardProps extends CardProps, UseAnimationProps { }
 
 export const CardTop = ({ children }: { children?: React.ReactNode }) => {
     const {
@@ -74,13 +78,16 @@ export const Card = ({
     borderRadius = 12,
     shadow = "lg",
     padding = 20,
-}: Partial<CardProps>) => {
+    ...animationProps
+}: Partial<FullCardProps>) => {
     const {
         connectors: { connect, drag },
         selected,
     } = useNode((state) => ({
         selected: state.events.selected,
     }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
     const ref = useCallback(
         (node: HTMLDivElement | null) => {
@@ -101,13 +108,17 @@ export const Card = ({
 
     return (
         <div
-            ref={ref}
-            className={`transition-all duration-200 craft-node ${shadowClasses[shadow]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
+            ref={(node) => {
+                ref(node);
+                elementRef.current = node;
+            }}
+            className={`transition-all duration-200 craft-node ${animationClassName} ${shadowClasses[shadow]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
                 }`}
             style={{
                 backgroundColor,
                 borderRadius: `${borderRadius}px`,
                 padding: `${padding}px`,
+                ...animationStyles
             }}
         >
             <Element id="card-top" is={CardTop} canvas>
@@ -125,90 +136,12 @@ export const Card = ({
     );
 };
 
-const CardSettings = () => {
-    const {
-        actions: { setProp },
-        backgroundColor,
-        borderRadius,
-        shadow,
-        padding,
-    } = useNode((node) => ({
-        backgroundColor: node.data.props.backgroundColor,
-        borderRadius: node.data.props.borderRadius,
-        shadow: node.data.props.shadow,
-        padding: node.data.props.padding,
-    }));
-
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">
-                    Background Color
-                </label>
-                <input
-                    type="color"
-                    value={backgroundColor === 'var(--section-card-bg)' ? '#1a1a25' : backgroundColor}
-                    onChange={(e) =>
-                        setProp((props: CardProps) => (props.backgroundColor = e.target.value))
-                    }
-                    className="w-full h-10 rounded-lg cursor-pointer bg-transparent border-0"
-                />
-            </div>
-
-            <div>
-                <label className="settings-label">
-                    Border Radius
-                </label>
-                <input
-                    type="range"
-                    min={0}
-                    max={30}
-                    value={borderRadius}
-                    onChange={(e) =>
-                        setProp((props: CardProps) => (props.borderRadius = parseInt(e.target.value)))
-                    }
-                    className="w-full accent-violet-500"
-                />
-                <span className="text-xs text-zinc-500">{borderRadius}px</span>
-            </div>
-
-            <div>
-                <label className="settings-label">
-                    Shadow
-                </label>
-                <select
-                    value={shadow}
-                    onChange={(e) =>
-                        setProp((props: CardProps) => (props.shadow = e.target.value as CardProps["shadow"]))
-                    }
-                    className="settings-select w-full"
-                >
-                    <option value="none">None</option>
-                    <option value="sm">Small</option>
-                    <option value="md">Medium</option>
-                    <option value="lg">Large</option>
-                    <option value="xl">Extra Large</option>
-                </select>
-            </div>
-
-            <div>
-                <label className="settings-label">
-                    Padding
-                </label>
-                <input
-                    type="range"
-                    min={0}
-                    max={50}
-                    value={padding}
-                    onChange={(e) =>
-                        setProp((props: CardProps) => (props.padding = parseInt(e.target.value)))
-                    }
-                    className="w-full accent-violet-500"
-                />
-                <span className="text-xs text-zinc-500">{padding}px</span>
-            </div>
-        </div>
-    );
+const propMeta = {
+    backgroundColor: commonPropMeta.backgroundColor,
+    borderRadius: commonPropMeta.borderRadius,
+    shadow: commonPropMeta.shadow,
+    padding: commonPropMeta.padding,
+    ...commonPropMeta.animationProps,
 };
 
 Card.craft = {
@@ -219,7 +152,7 @@ Card.craft = {
         padding: 20,
     },
     related: {
-        settings: CardSettings,
+        settings: createUniversalSettings(propMeta),
     },
     displayName: "Card",
 };

@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface NavItem {
     label: string;
@@ -22,6 +23,8 @@ interface AgencyHeaderProps {
     ctaTextColor?: string;
 }
 
+interface FullAgencyHeaderProps extends AgencyHeaderProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
     logoText: { type: 'text', label: 'Logo Text', group: PROP_GROUPS.CONTENT },
@@ -40,6 +43,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const AgencyHeader = ({
@@ -57,10 +61,12 @@ export const AgencyHeader = ({
     ctaText = "Let's Talk",
     ctaBorderColor = "rgba(255,255,255,0.3)",
     ctaTextColor = "#ffffff",
-}: AgencyHeaderProps) => {
+    ...animationProps
+}: FullAgencyHeaderProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -69,9 +75,12 @@ export const AgencyHeader = ({
 
     return (
         <header
-            ref={ref}
-            className="py-6 px-8 absolute top-0 left-0 right-0 z-50"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-6 px-8 absolute top-0 left-0 right-0 z-50 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-1">

@@ -4,109 +4,129 @@ import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
-import { Text } from "../../Text";
-import { Badge } from "../../Badge";
 import { Spacer } from "../../Spacer";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { DynamicCard, DynamicItemsGrid } from "../../DynamicCard";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS, commonCardStyleMeta, defaultCardStyleProps } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
+
+interface TimelineItem { year: string; title: string; company: string; description: string; }
 
 interface TimelineSectionProps {
     backgroundColor?: string;
-    accentColor?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
     cardBgColor?: string;
+    cardPadding?: number;
+    cardBorderRadius?: number;
+    cardBorder?: string;
+    cardShadow?: string;
+    cardGap?: number;
+    accentColor?: string;
+    titleColor?: string;
+    titleSize?: number;
+    companyColor?: string;
+    descriptionColor?: string;
+    items?: TimelineItem[];
 }
+
+interface FullTimelineSectionProps extends TimelineSectionProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    paddingTop: { type: 'range', label: 'Padding Top', group: PROP_GROUPS.LAYOUT, min: 0, max: 200, step: 4 },
+    paddingBottom: { type: 'range', label: 'Padding Bottom', group: PROP_GROUPS.LAYOUT, min: 0, max: 200, step: 4 },
+    containerWidth: { type: 'range', label: 'Container Width', group: PROP_GROUPS.LAYOUT, min: 400, max: 1200, step: 10 },
+    ...commonCardStyleMeta,
     accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
-    cardBgColor: { type: 'color', label: 'Card Background', group: PROP_GROUPS.COLORS },
+    titleColor: { type: 'color', label: 'Title Color', group: PROP_GROUPS.TYPOGRAPHY },
+    titleSize: { type: 'range', label: 'Title Size', group: PROP_GROUPS.TYPOGRAPHY, min: 14, max: 28, step: 1 },
+    companyColor: { type: 'color', label: 'Company Color', group: PROP_GROUPS.TYPOGRAPHY },
+    descriptionColor: { type: 'color', label: 'Description Color', group: PROP_GROUPS.TYPOGRAPHY },
+    items: {
+        type: 'array', label: 'Timeline Items', group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            year: { type: 'text', label: 'Year / Period' },
+            title: { type: 'text', label: 'Job Title / Milestone' },
+            company: { type: 'text', label: 'Company / Institution' },
+            description: { type: 'textarea', label: 'Description' },
+        }
+    },
+    ...commonPropMeta.animationProps,
 };
 
-export const TimelineSection = ({
-    backgroundColor = "var(--section-bg)",
-    accentColor = "#7c3aed",
-    cardBgColor = "var(--section-card-bg)",
-}: TimelineSectionProps) => {
-    const { connectors: { connect, drag } } = useNode();
+const defaultProps = {
+    backgroundColor: "var(--section-bg)",
+    paddingTop: 80,
+    paddingBottom: 80,
+    containerWidth: 896,
+    ...defaultCardStyleProps,
+    cardPadding: 24,
+    cardGap: 32,
+    accentColor: "#7c3aed",
+    titleColor: "var(--section-text)",
+    titleSize: 20,
+    companyColor: "#7c3aed",
+    descriptionColor: "var(--section-text-muted)",
+    items: [
+        { year: "2024", title: "Senior Developer", company: "Tech Corp", description: "Leading frontend development team" },
+        { year: "2022", title: "Full Stack Developer", company: "StartupXYZ", description: "Built scalable web applications" },
+        { year: "2020", title: "Junior Developer", company: "WebAgency", description: "Started my development career" },
+        { year: "2019", title: "Computer Science Degree", company: "University", description: "Graduated with honors" }
+    ],
+};
 
-    const ref = useCallback(
-        (node: HTMLElement | null) => {
-            if (node) connect(drag(node));
-        },
-        [connect, drag]
-    );
+export const TimelineSection = ({ ...animationProps }: Partial<FullTimelineSectionProps>) => {
+    const {
+        connectors: { connect, drag },
+        backgroundColor, paddingTop, paddingBottom, containerWidth,
+        cardBgColor, cardPadding, cardBorderRadius, cardBorder, cardShadow, cardGap,
+        accentColor, titleColor, titleSize, companyColor, descriptionColor, items,
+        actions: { setProp },
+    } = useNode((node) => ({
+        backgroundColor: node.data.props.backgroundColor ?? defaultProps.backgroundColor,
+        paddingTop: node.data.props.paddingTop ?? defaultProps.paddingTop,
+        paddingBottom: node.data.props.paddingBottom ?? defaultProps.paddingBottom,
+        containerWidth: node.data.props.containerWidth ?? defaultProps.containerWidth,
+        cardBgColor: node.data.props.cardBgColor ?? defaultProps.cardBgColor,
+        cardPadding: node.data.props.cardPadding ?? defaultProps.cardPadding,
+        cardBorderRadius: node.data.props.cardBorderRadius ?? defaultProps.cardBorderRadius,
+        cardBorder: node.data.props.cardBorder ?? defaultProps.cardBorder,
+        cardShadow: node.data.props.cardShadow ?? defaultProps.cardShadow,
+        cardGap: node.data.props.cardGap ?? defaultProps.cardGap,
+        accentColor: node.data.props.accentColor ?? defaultProps.accentColor,
+        titleColor: node.data.props.titleColor ?? defaultProps.titleColor,
+        titleSize: node.data.props.titleSize ?? defaultProps.titleSize,
+        companyColor: node.data.props.companyColor ?? defaultProps.companyColor,
+        descriptionColor: node.data.props.descriptionColor ?? defaultProps.descriptionColor,
+        items: node.data.props.items ?? defaultProps.items,
+    }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+    const nodeRef = useCallback((node: HTMLElement | null) => { if (node) connect(drag(node)); }, [connect, drag]);
+    const handleCardClick = (e: React.MouseEvent, index: number) => { e.stopPropagation(); setProp((props: Record<string, unknown>) => { props.selectedItemIndex = index; }); };
 
     return (
-        <section ref={ref} className="py-20 px-8" style={{ backgroundColor }}>
-            <div className="max-w-4xl mx-auto">
-                <Element
-                    is={Container}
-                    id="timeline-header"
-                    backgroundColor="transparent"
-                    padding={0}
-                    flexDirection="column"
-                    alignItems="center"
-                    gap={12}
-                    canvas
-                >
+        <section ref={(node) => { nodeRef(node); elementRef.current = node; }} className={animationClassName}
+            style={{ backgroundColor, paddingTop: `${paddingTop}px`, paddingBottom: `${paddingBottom}px`, paddingLeft: '32px', paddingRight: '32px', ...animationStyles }}>
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
+                <Element is={Container} id="timeline-header" backgroundColor="transparent" padding={0} flexDirection="column" alignItems="center" gap={12} canvas>
                     <Element is={Heading} id="timeline-title" text="Experience" level={2} textAlign="center" color="var(--section-text)" />
                 </Element>
-
                 <Element is={Spacer} id="timeline-spacer" height={48} />
-
-                <Element
-                    is={Container}
-                    id="timeline-items"
-                    backgroundColor="transparent"
-                    padding={0}
-                    flexDirection="column"
-                    gap={32}
-                    canvas
-                >
-                    {/* Timeline Item 1 */}
-                    <Element is={Container} id="timeline-item-1" backgroundColor={cardBgColor} padding={24} borderRadius={16} flexDirection="column" gap={8} canvas>
-                        <Element is={Badge} id="timeline-year-1" text="2024" backgroundColor={`${accentColor}20`} textColor={accentColor} />
-                        <Element is={Text} id="timeline-title-1" text="Senior Developer" fontSize={20} fontWeight="bold" color="var(--section-text)" />
-                        <Element is={Text} id="timeline-company-1" text="Tech Corp" fontSize={14} fontWeight="500" color={accentColor} />
-                        <Element is={Text} id="timeline-desc-1" text="Leading frontend development team" fontSize={14} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* Timeline Item 2 */}
-                    <Element is={Container} id="timeline-item-2" backgroundColor={cardBgColor} padding={24} borderRadius={16} flexDirection="column" gap={8} canvas>
-                        <Element is={Badge} id="timeline-year-2" text="2022" backgroundColor={`${accentColor}20`} textColor={accentColor} />
-                        <Element is={Text} id="timeline-title-2" text="Full Stack Developer" fontSize={20} fontWeight="bold" color="var(--section-text)" />
-                        <Element is={Text} id="timeline-company-2" text="StartupXYZ" fontSize={14} fontWeight="500" color={accentColor} />
-                        <Element is={Text} id="timeline-desc-2" text="Built scalable web applications" fontSize={14} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* Timeline Item 3 */}
-                    <Element is={Container} id="timeline-item-3" backgroundColor={cardBgColor} padding={24} borderRadius={16} flexDirection="column" gap={8} canvas>
-                        <Element is={Badge} id="timeline-year-3" text="2020" backgroundColor={`${accentColor}20`} textColor={accentColor} />
-                        <Element is={Text} id="timeline-title-3" text="Junior Developer" fontSize={20} fontWeight="bold" color="var(--section-text)" />
-                        <Element is={Text} id="timeline-company-3" text="WebAgency" fontSize={14} fontWeight="500" color={accentColor} />
-                        <Element is={Text} id="timeline-desc-3" text="Started my development career" fontSize={14} color="var(--section-text-muted)" />
-                    </Element>
-
-                    {/* Timeline Item 4 */}
-                    <Element is={Container} id="timeline-item-4" backgroundColor={cardBgColor} padding={24} borderRadius={16} flexDirection="column" gap={8} canvas>
-                        <Element is={Badge} id="timeline-year-4" text="2019" backgroundColor={`${accentColor}20`} textColor={accentColor} />
-                        <Element is={Text} id="timeline-title-4" text="Computer Science Degree" fontSize={20} fontWeight="bold" color="var(--section-text)" />
-                        <Element is={Text} id="timeline-company-4" text="University" fontSize={14} fontWeight="500" color={accentColor} />
-                        <Element is={Text} id="timeline-desc-4" text="Graduated with honors" fontSize={14} color="var(--section-text-muted)" />
-                    </Element>
-                </Element>
+                <DynamicItemsGrid gap={cardGap}>
+                    {items.map((item: TimelineItem, index: number) => (
+                        <DynamicCard key={index} index={index} onClick={handleCardClick} backgroundColor={cardBgColor} padding={cardPadding} borderRadius={cardBorderRadius} border={cardBorder} boxShadow={cardShadow} gap={8} minWidth="100%">
+                            <span style={{ backgroundColor: `${accentColor}20`, color: accentColor, padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: 500, width: 'fit-content' }}>{item.year}</span>
+                            <p style={{ fontSize: `${titleSize}px`, fontWeight: 'bold', color: titleColor, margin: 0 }}>{item.title}</p>
+                            <p style={{ fontSize: '14px', fontWeight: 500, color: companyColor, margin: 0 }}>{item.company}</p>
+                            <p style={{ fontSize: '14px', color: descriptionColor, margin: 0 }}>{item.description}</p>
+                        </DynamicCard>
+                    ))}
+                </DynamicItemsGrid>
             </div>
         </section>
     );
 };
 
-TimelineSection.craft = {
-    displayName: "Timeline",
-    props: {
-        backgroundColor: "var(--section-bg)",
-        accentColor: "#7c3aed",
-        cardBgColor: "var(--section-card-bg)",
-    },
-    related: {
-        settings: createUniversalSettings(propMeta),
-    },
-};
+TimelineSection.craft = { displayName: "Timeline", props: defaultProps, related: { settings: createUniversalSettings(propMeta) } };

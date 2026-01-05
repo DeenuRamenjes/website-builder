@@ -3,6 +3,7 @@
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
 import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 import {
     Star, Heart, Check, X, Plus, Minus, Search, Settings,
     User, Mail, Phone, Home, ArrowRight, ArrowLeft, ChevronRight,
@@ -21,6 +22,8 @@ interface IconProps {
     strokeWidth: number;
 }
 
+interface FullIconProps extends IconProps, UseAnimationProps { }
+
 const iconMap: Record<string, LucideIcon> = {
     Star, Heart, Check, X, Plus, Minus, Search, Settings,
     User, Mail, Phone, Home, ArrowRight, ArrowLeft, ChevronRight,
@@ -38,13 +41,16 @@ export const Icon = ({
     size = 24,
     color = "#7c3aed",
     strokeWidth = 2,
-}: Partial<IconProps>) => {
+    ...animationProps
+}: Partial<FullIconProps>) => {
     const {
         connectors: { connect, drag },
         selected,
     } = useNode((state) => ({
         selected: state.events.selected,
     }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
     const ref = useCallback(
         (node: HTMLDivElement | null) => {
@@ -59,9 +65,13 @@ export const Icon = ({
 
     return (
         <div
-            ref={ref}
-            className={`inline-flex items-center justify-center transition-all duration-200 craft-node ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
+            ref={(node) => {
+                ref(node);
+                elementRef.current = node;
+            }}
+            className={`inline-flex items-center justify-center transition-all duration-200 craft-node ${animationClassName} ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
                 }`}
+            style={animationStyles}
         >
             <IconComponent size={size} color={color} strokeWidth={strokeWidth} />
         </div>
@@ -92,6 +102,7 @@ const propMeta = {
         max: 4,
         step: 0.5,
     },
+    ...commonPropMeta.animationProps,
 };
 
 Icon.craft = {

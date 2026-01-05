@@ -1,6 +1,8 @@
 export { Text } from "./Text";
+export { Paragraph } from "./Paragraph";
 export { Button } from "./Button";
 export { Container, ContainerDroppable } from "./Container";
+export { SectionWrap } from "./SectionWrap";
 export { Image } from "./Image";
 export { Heading } from "./Heading";
 export { Card, CardTop, CardBottom } from "./Card";
@@ -15,6 +17,7 @@ export { Icon } from "./Icon";
 export { Avatar } from "./Avatar";
 export { Stat } from "./Stat";
 export { Emoji } from "./Emoji";
+export { DynamicCard, DynamicItemsGrid } from "./DynamicCard";
 // All Sections
 export {
     HeroSection, FeaturesSection, CTASection, GallerySection, FooterSection,
@@ -25,6 +28,7 @@ export {
     ProductShowcaseSection,
     MenuSection, ReservationSection,
     ScheduleSection, SpeakersSection, VenueSection, TicketsSection,
+    PricingCardItem, ServiceCardItem, TicketCardItem, TeamCardItem, ClientCardItem, FeatureCardItem,
     // Themed Hero Sections
     PortfolioHero, StartupHero, BusinessHero, AgencyHero,
     EcommerceHero, BlogHero, RestaurantHero, EventHero,

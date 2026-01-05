@@ -5,13 +5,19 @@ import { useNode, Element } from "@craftjs/core";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Stat } from "../../Stat";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface StatsSectionProps {
     gradientFrom?: string;
     gradientTo?: string;
-    padding?: number;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
+    stats?: { value: string; label: string }[];
 }
+
+interface FullStatsSectionProps extends StatsSectionProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     gradientFrom: {
@@ -24,26 +30,63 @@ const propMeta: PropMetaMap = {
         label: 'Gradient End',
         group: PROP_GROUPS.COLORS,
     },
-    padding: {
+    paddingTop: {
         type: 'range',
-        label: 'Section Padding',
+        label: 'Padding Top',
         group: PROP_GROUPS.LAYOUT,
-        min: 20,
-        max: 120,
+        min: 0,
+        max: 200,
         step: 4,
     },
+    paddingBottom: {
+        type: 'range',
+        label: 'Padding Bottom',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    containerWidth: {
+        type: 'range',
+        label: 'Container Width',
+        group: PROP_GROUPS.LAYOUT,
+        min: 800,
+        max: 1600,
+        step: 10,
+    },
+    stats: {
+        type: 'array',
+        label: 'Stats',
+        group: PROP_GROUPS.CONTENT,
+        arrayItemSchema: {
+            value: { type: 'text', label: 'Value' },
+            label: { type: 'text', label: 'Label' },
+        }
+    },
+    ...commonPropMeta.animationProps,
 };
 
 export const StatsSection = ({
     gradientFrom = "#7c3aed",
     gradientTo = "#ec4899",
-    padding = 80,
-}: StatsSectionProps) => {
+    paddingTop = 80,
+    paddingBottom = 80,
+    containerWidth = 1152,
+    stats = [
+        { value: "500+", label: "Projects Completed" },
+        { value: "100+", label: "Happy Clients" },
+        { value: "50+", label: "Team Members" },
+        { value: "10+", label: "Years Experience" }
+    ],
+    ...animationProps
+}: FullStatsSectionProps) => {
     const {
         connectors: { connect, drag },
     } = useNode();
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) {
                 connect(drag(node));
@@ -54,13 +97,21 @@ export const StatsSection = ({
 
     return (
         <section
-            ref={ref}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={animationClassName}
             style={{
                 background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)`,
-                padding: `${padding}px 32px`
+                paddingTop: `${paddingTop}px`,
+                paddingBottom: `${paddingBottom}px`,
+                paddingLeft: '32px',
+                paddingRight: '32px',
+                ...animationStyles
             }}
         >
-            <div className="max-w-6xl mx-auto">
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
                 {/* Header Canvas - Users can add/edit/rearrange heading content */}
                 <Element
                     is={Container}
@@ -89,11 +140,17 @@ export const StatsSection = ({
                         minHeight={0}
                         canvas
                     >
-                        {/* Each stat is individually selectable and editable */}
-                        <Element is={Stat} value="500+" label="Projects Completed" valueColor="#ffffff" labelColor="rgba(255,255,255,0.8)" backgroundColor="rgba(255,255,255,0.1)" borderRadius={16} />
-                        <Element is={Stat} value="100+" label="Happy Clients" valueColor="#ffffff" labelColor="rgba(255,255,255,0.8)" backgroundColor="rgba(255,255,255,0.1)" borderRadius={16} />
-                        <Element is={Stat} value="50+" label="Team Members" valueColor="#ffffff" labelColor="rgba(255,255,255,0.8)" backgroundColor="rgba(255,255,255,0.1)" borderRadius={16} />
-                        <Element is={Stat} value="10+" label="Years Experience" valueColor="#ffffff" labelColor="rgba(255,255,255,0.8)" backgroundColor="rgba(255,255,255,0.1)" borderRadius={16} />
+                        {stats.map((stat, index) => (
+                            <Stat
+                                key={index}
+                                value={stat.value}
+                                label={stat.label}
+                                valueColor="#ffffff"
+                                labelColor="rgba(255,255,255,0.8)"
+                                backgroundColor="rgba(255,255,255,0.1)"
+                                borderRadius={16}
+                            />
+                        ))}
                     </Element>
                 </div>
             </div>
@@ -106,7 +163,15 @@ StatsSection.craft = {
     props: {
         gradientFrom: "#7c3aed",
         gradientTo: "#ec4899",
-        padding: 80,
+        paddingTop: 80,
+        paddingBottom: 80,
+        containerWidth: 1152,
+        stats: [
+            { value: "500+", label: "Projects Completed" },
+            { value: "100+", label: "Happy Clients" },
+            { value: "50+", label: "Team Members" },
+            { value: "10+", label: "Years Experience" }
+        ],
     },
     related: {
         settings: createUniversalSettings(propMeta),

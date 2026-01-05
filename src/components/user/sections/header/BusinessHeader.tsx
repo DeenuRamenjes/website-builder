@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface NavItem {
     label: string;
@@ -25,6 +26,8 @@ interface BusinessHeaderProps {
     ctaBgColor?: string;
     ctaTextColor?: string;
 }
+
+interface FullBusinessHeaderProps extends BusinessHeaderProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
@@ -49,6 +52,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const BusinessHeader = ({
@@ -71,10 +75,12 @@ export const BusinessHeader = ({
     ctaText = "Get a Quote",
     ctaBgColor = "#10b981",
     ctaTextColor = "#ffffff",
-}: BusinessHeaderProps) => {
+    ...animationProps
+}: FullBusinessHeaderProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -82,7 +88,14 @@ export const BusinessHeader = ({
     );
 
     return (
-        <header ref={ref} className="border-b" style={{ backgroundColor, borderColor }}>
+        <header
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`border-b ${animationClassName}`}
+            style={{ backgroundColor, borderColor, ...animationStyles }}
+        >
             <div className="py-2 px-8 text-xs border-b" style={{ borderColor }}>
                 <div className="max-w-6xl mx-auto flex justify-between items-center">
                     <span style={{ color: phoneColor }}>📞 {phone}</span>

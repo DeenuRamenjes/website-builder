@@ -2,25 +2,33 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Text } from "../../Text";
 
-export const FooterSection = () => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+interface FooterSectionProps extends UseAnimationProps { }
 
-    const ref = useCallback(
-        (node: HTMLDivElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+export const FooterSection = ({ ...animationProps }: FooterSectionProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
+        (node: HTMLElement | null) => {
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
-        <div ref={ref} className="craft-node">
+        <div
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`craft-node ${animationClassName}`}
+            style={animationStyles}
+        >
             <Element
                 id="footer-container"
                 is={Container}
@@ -46,4 +54,7 @@ export const FooterSection = () => {
 
 FooterSection.craft = {
     displayName: "Footer Section",
+    related: {
+        settings: createUniversalSettings(commonPropMeta.animationProps),
+    },
 };

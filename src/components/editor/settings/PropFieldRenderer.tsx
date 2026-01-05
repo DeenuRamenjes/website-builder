@@ -21,13 +21,16 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
         switch (meta.type) {
             case 'text':
                 return (
-                    <input
-                        type="text"
-                        value={(value as string) || ""}
-                        onChange={(e) => onChange(e.target.value)}
-                        className="settings-input w-full"
-                        placeholder={meta.placeholder}
-                    />
+                    <div className="relative group">
+                        <input
+                            type="text"
+                            value={(value as string) || ""}
+                            onChange={(e) => onChange(e.target.value)}
+                            className="settings-input w-full pr-8"
+                            placeholder={meta.placeholder}
+                        />
+                        <Type size={12} className="absolute right-3 top-1/2 -translate-y-1/2 opacity-20 group-focus-within:opacity-40 transition-opacity" />
+                    </div>
                 );
 
             case 'textarea':
@@ -35,65 +38,82 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
                     <textarea
                         value={(value as string) || ""}
                         onChange={(e) => onChange(e.target.value)}
-                        className="settings-input w-full h-20 resize-none"
+                        className="settings-input w-full h-24 resize-none leading-relaxed"
                         placeholder={meta.placeholder}
                     />
                 );
 
             case 'number':
                 return (
-                    <input
-                        type="number"
-                        value={(value as number) ?? ""}
-                        onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
-                        className="settings-input w-full"
-                        min={meta.min}
-                        max={meta.max}
-                        step={meta.step}
-                    />
+                    <div className="flex items-center gap-2">
+                        <input
+                            type="number"
+                            value={(value as number) ?? ""}
+                            onChange={(e) => onChange(parseFloat(e.target.value) || 0)}
+                            className="settings-input flex-1"
+                            min={meta.min}
+                            max={meta.max}
+                            step={meta.step}
+                        />
+                        <span className="text-[10px] font-bold opacity-30 uppercase">Val</span>
+                    </div>
                 );
 
             case 'range':
                 return (
-                    <div className="flex items-center gap-3">
-                        <input
-                            type="range"
-                            value={(value as number) ?? meta.min ?? 0}
-                            onChange={(e) => onChange(parseInt(e.target.value))}
-                            className="flex-1"
-                            min={meta.min ?? 0}
-                            max={meta.max ?? 100}
-                            step={meta.step ?? 1}
-                        />
-                        <span className="text-xs opacity-60 w-12 text-right">
-                            {value as number ?? meta.min ?? 0}px
-                        </span>
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <input
+                                type="range"
+                                value={(value as number) ?? meta.min ?? 0}
+                                onChange={(e) => onChange(parseInt(e.target.value))}
+                                className="flex-1 accent-[var(--editor-accent)] h-1.5 rounded-full bg-[var(--editor-border)] appearance-none cursor-pointer"
+                                min={meta.min ?? 0}
+                                max={meta.max ?? 100}
+                                step={meta.step ?? 1}
+                            />
+                            <div className="bg-[var(--editor-input-bg)] border border-[var(--editor-border)] px-2 py-1 rounded-md min-w-[44px] text-center">
+                                <span className="text-[10px] font-bold tabular-nums">
+                                    {value as number ?? meta.min ?? 0}
+                                </span>
+                                <span className="text-[8px] opacity-40 ml-0.5">px</span>
+                            </div>
+                        </div>
                     </div>
                 );
 
             case 'color':
                 const displayColor = isCssVar(value as string) ? cssVarToColor(value as string) : (value as string) || "#000000";
                 return (
-                    <div className="flex flex-col gap-2">
+                    <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                            <input
-                                type="color"
-                                value={displayColor}
-                                onChange={(e) => onChange(e.target.value)}
-                                className="w-10 h-10 rounded-lg cursor-pointer border-0 p-0 overflow-hidden"
-                            />
-                            <input
-                                type="text"
-                                value={(value as string) || ""}
-                                onChange={(e) => onChange(e.target.value)}
-                                className="settings-input flex-1"
-                                placeholder="#000000 or var(--color)"
-                            />
+                            <div className="relative group/color">
+                                <input
+                                    type="color"
+                                    value={displayColor}
+                                    onChange={(e) => onChange(e.target.value)}
+                                    className="w-10 h-10 rounded-xl cursor-pointer border-2 border-[var(--editor-border)] p-0 opacity-0 absolute inset-0 z-10"
+                                />
+                                <div
+                                    className="w-10 h-10 rounded-xl border-2 border-[var(--editor-border)] shadow-sm transition-transform group-hover/color:scale-105"
+                                    style={{ backgroundColor: displayColor }}
+                                />
+                            </div>
+                            <div className="flex-1 relative group">
+                                <input
+                                    type="text"
+                                    value={(value as string) || ""}
+                                    onChange={(e) => onChange(e.target.value)}
+                                    className="settings-input w-full font-mono text-[10px]"
+                                    placeholder="#000000"
+                                />
+                                <div className="absolute right-3 top-1/2 -translate-y-1/2 opacity-20 text-[10px] font-bold">HEX</div>
+                            </div>
                         </div>
                         {isCssVar(value as string) && (
-                            <div className="text-[10px] opacity-60 flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: displayColor }} />
-                                Maps to: {value as string}
+                            <div className="flex items-center gap-2 px-2 py-1 bg-[var(--editor-input-bg)] border border-[var(--editor-border)] rounded-lg">
+                                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: displayColor }} />
+                                <span className="text-[9px] font-bold opacity-40 uppercase truncate">{value as string}</span>
                             </div>
                         )}
                     </div>
@@ -140,7 +160,7 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
 
             case 'textAlign':
                 return (
-                    <div className="flex rounded-lg overflow-hidden border border-zinc-700">
+                    <div className="flex p-1 bg-[var(--editor-input-bg)] rounded-xl border border-[var(--editor-border)]">
                         {[
                             { value: 'left', icon: AlignLeft },
                             { value: 'center', icon: AlignCenter },
@@ -150,10 +170,12 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
                             <button
                                 key={btn.value}
                                 onClick={() => onChange(btn.value)}
-                                className={`flex-1 p-2 flex justify-center transition-colors ${value === btn.value ? 'bg-violet-600 text-white' : 'hover:bg-white/5 opacity-60'
+                                className={`flex-1 flex justify-center py-2 rounded-lg transition-all ${value === btn.value
+                                        ? 'bg-[var(--editor-bg)] text-[var(--editor-accent)] shadow-sm border border-[var(--editor-border)]'
+                                        : 'text-[var(--editor-text-muted)] hover:text-[var(--editor-text)] hover:bg-[var(--editor-hover)]'
                                     }`}
                             >
-                                <btn.icon size={16} />
+                                <btn.icon size={14} />
                             </button>
                         ))}
                     </div>
@@ -172,9 +194,9 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
                             <button
                                 key={v.value}
                                 onClick={() => onChange(v.value)}
-                                className={`text-xs p-2 rounded border transition-all ${value === v.value
-                                        ? 'bg-violet-600 border-violet-500 text-white'
-                                        : 'border-zinc-700 hover:border-zinc-500 opacity-60'
+                                className={`text-[10px] font-bold uppercase tracking-wider py-2.5 rounded-xl border transition-all ${value === v.value
+                                        ? 'bg-[var(--editor-accent)] border-[var(--editor-accent)] text-white shadow-lg shadow-[var(--editor-accent)]/20'
+                                        : 'bg-[var(--editor-input-bg)] border-[var(--editor-border)] text-[var(--editor-text-muted)] hover:border-[var(--editor-border-strong)]'
                                     }`}
                             >
                                 {v.label}
@@ -203,11 +225,15 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
                     <button
                         type="button"
                         onClick={() => onChange(!value)}
-                        className={`relative w-12 h-6 rounded-full transition-colors ${value ? 'bg-violet-500' : 'bg-zinc-600'
+                        className={`relative w-10 h-5 rounded-full transition-all duration-300 border ${value
+                                ? 'bg-[var(--editor-accent)] border-[var(--editor-accent)]'
+                                : 'bg-[var(--editor-input-bg)] border-[var(--editor-border)]'
                             }`}
                     >
                         <div
-                            className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${value ? 'left-7' : 'left-1'
+                            className={`absolute top-1/2 -translate-y-1/2 w-3 h-3 rounded-full shadow-sm transition-all duration-300 ${value
+                                    ? 'left-6 bg-white'
+                                    : 'left-1 bg-[var(--editor-text-muted)] opacity-60'
                                 }`}
                         />
                     </button>
@@ -293,14 +319,21 @@ export const PropFieldRenderer: React.FC<PropFieldRendererProps> = ({
     };
 
     return (
-        <div className="space-y-1.5">
-            <label className="settings-label flex items-center justify-between">
-                <span>{meta.label}</span>
+        <div className="space-y-2">
+            <label className="flex items-center justify-between px-1">
+                <span className="text-[10px] uppercase font-bold tracking-widest opacity-40">{meta.label}</span>
                 {meta.description && (
-                    <span className="text-xs opacity-40" title={meta.description}>ℹ️</span>
+                    <div className="relative group/info">
+                        <span className="text-[10px] opacity-20 hover:opacity-100 transition-opacity cursor-help">INFO</span>
+                        <div className="absolute right-0 bottom-full mb-2 w-48 p-2 bg-[var(--editor-side)] border border-[var(--editor-border)] rounded-lg shadow-xl text-[10px] opacity-0 invisible group-hover/info:opacity-100 group-hover/info:visible transition-all z-50">
+                            {meta.description}
+                        </div>
+                    </div>
                 )}
             </label>
-            {renderField()}
+            <div className="animate-in fade-in duration-300">
+                {renderField()}
+            </div>
         </div>
     );
 };

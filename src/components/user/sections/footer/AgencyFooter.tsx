@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface SocialLink {
     label: string;
@@ -26,6 +27,8 @@ interface AgencyFooterProps {
     socials?: SocialLink[];
     socialColor?: string;
 }
+
+interface FullAgencyFooterProps extends AgencyFooterProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
@@ -51,6 +54,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const AgencyFooter = ({
@@ -74,10 +78,12 @@ export const AgencyFooter = ({
         { label: "LINKEDIN", url: "#" },
     ],
     socialColor = "rgba(255,255,255,0.4)",
-}: AgencyFooterProps) => {
+    ...animationProps
+}: FullAgencyFooterProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -86,9 +92,12 @@ export const AgencyFooter = ({
 
     return (
         <footer
-            ref={ref}
-            className="py-24 px-8 border-t border-white/5"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-24 px-8 border-t border-white/5 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto">
                 <div className="flex flex-col items-center text-center mb-24">

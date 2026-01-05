@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface EcommerceFooterProps {
     backgroundColor?: string;
@@ -11,31 +13,45 @@ interface EcommerceFooterProps {
     socials?: string[];
 }
 
+interface FullEcommerceFooterProps extends EcommerceFooterProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Store Name', group: PROP_GROUPS.CONTENT },
+    categories: {
+        type: 'text',
+        label: 'Categories (comma-separated)',
+        group: PROP_GROUPS.ITEMS,
+    },
+    ...commonPropMeta.animationProps,
+};
+
 export const EcommerceFooter = ({
     backgroundColor = "#1a1a2e",
     logoText = "ShopLux",
     categories = ["Men's Fashion", "Women's Fashion", "Accessories", "Shoes", "New Arrivals"],
     customerService = ["Track Order", "Returns & Refunds", "Shipping Info", "FAQ", "Contact Us"],
     socials = ["Facebook", "Instagram", "Pinterest", "Twitter"],
-}: EcommerceFooterProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullEcommerceFooterProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <footer
-            ref={ref}
-            className="py-16 px-8 border-t border-white/10"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-16 px-8 border-t border-white/10 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-12 mb-12">
@@ -101,47 +117,7 @@ export const EcommerceFooter = ({
     );
 };
 
-const EcommerceFooterSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as EcommerceFooterProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">Store Name</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: EcommerceFooterProps) => { props.logoText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Categories (JSON)</label>
-                <textarea
-                    value={JSON.stringify(props.categories, null, 2)}
-                    onChange={(e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.value);
-                            setProp((props: EcommerceFooterProps) => { props.categories = parsed; });
-                        } catch (err) { }
-                    }}
-                    className="settings-input w-full h-32 font-mono text-[11px]"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Background Color</label>
-                <input
-                    type="text"
-                    value={props.backgroundColor || ""}
-                    onChange={(e) => setProp((props: EcommerceFooterProps) => { props.backgroundColor = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 EcommerceFooter.craft = {
     displayName: "E-commerce Footer",
@@ -153,6 +129,6 @@ EcommerceFooter.craft = {
         socials: ["Facebook", "Instagram", "Pinterest", "Twitter"],
     },
     related: {
-        settings: EcommerceFooterSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

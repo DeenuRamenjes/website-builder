@@ -6,7 +6,7 @@ import { Topbar } from "./Topbar";
 import { Toolbox } from "./Toolbox";
 import { SettingsPanel } from "./SettingsPanel";
 import { ThemeProvider, useTheme } from "../ThemeProvider";
-import { Monitor, Tablet, Smartphone, X, Trash2, GripVertical, PanelsTopLeft, Pencil, Layers, Rocket, Paintbrush } from "lucide-react";
+import { Monitor, Tablet, Smartphone, X, Trash2, GripVertical, PanelsTopLeft, Pencil, Layers, Rocket, Paintbrush, Copy } from "lucide-react";
 import { PagesSidebar, Page } from "./PagesSidebar";
 import { SectionsSidebar } from "./SectionsSidebar";
 import { PresetsSidebar } from "./PresetsSidebar";
@@ -33,13 +33,14 @@ import {
     Stat,
     Emoji,
     Link as UserLink,
+    DynamicItemsGrid,
+    DynamicCard,
     HeroSection, FeaturesSection, CTASection, GallerySection, FooterSection,
     PricingSection, TestimonialsSection, TeamSection, ContactSection, FAQSection,
     PortfolioSection, SkillsSection, TimelineSection,
     StatsSection, ServicesSection, AboutSection, ClientsSection,
     NewsletterSection, BlogSection,
-    ProductShowcaseSection,
-    MenuSection, ReservationSection,
+    ProductShowcaseSection, MenuSection, ReservationSection,
     ScheduleSection, SpeakersSection, VenueSection, TicketsSection,
     PortfolioHero, StartupHero, BusinessHero, AgencyHero,
     EcommerceHero, BlogHero, RestaurantHero, EventHero,
@@ -48,6 +49,12 @@ import {
     PortfolioFooter, StartupFooter, BusinessFooter, AgencyFooter,
     EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter,
 } from "../user";
+import { PricingCardItem } from "../user/sections/allsections/PricingSection";
+import { ServiceCardItem } from "../user/sections/allsections/ServicesSection";
+import { TicketCardItem } from "../user/sections/allsections/TicketsSection";
+import { TeamCardItem } from "../user/sections/allsections/TeamSection";
+import { ClientCardItem } from "../user/sections/allsections/ClientsSection";
+import { FeatureCardItem } from "../user/sections/allsections/FeaturesSection";
 
 const resolverComponents = {
     Text, Button, Container, Image, Heading, Card, CardTop, CardBottom,
@@ -60,15 +67,18 @@ const resolverComponents = {
     ProductShowcaseSection,
     MenuSection, ReservationSection,
     ScheduleSection, SpeakersSection, VenueSection, TicketsSection,
+    PricingCardItem, ServiceCardItem, TicketCardItem, TeamCardItem, ClientCardItem, FeatureCardItem,
     PortfolioHero, StartupHero, BusinessHero, AgencyHero,
     EcommerceHero, BlogHero, RestaurantHero, EventHero,
     PortfolioHeader, StartupHeader, BusinessHeader, AgencyHeader,
     EcommerceHeader, BlogHeader, RestaurantHeader, EventHeader,
     PortfolioFooter, StartupFooter, BusinessFooter, AgencyFooter,
     EcommerceFooter, BlogFooter, RestaurantFooter, EventFooter,
+    DynamicItemsGrid, DynamicCard
 };
 
 
+const DEFAULT_PAGE_DATA = '{"ROOT":{"type":{"resolvedName":"Container"},"isCanvas":true,"props":{"backgroundColor":"var(--section-bg)","padding":40,"minHeight":600},"displayName":"Container","custom":{},"hidden":false,"nodes":["welcome-heading","welcome-spacer-1","welcome-text","welcome-spacer-2","welcome-buttons"],"linkedNodes":{}},"welcome-heading":{"type":{"resolvedName":"Heading"},"isCanvas":false,"props":{"text":"Welcome to PageCraft","level":1,"textAlign":"center","color":"var(--section-text)"},"displayName":"Heading","parent":"ROOT","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}},"welcome-spacer-1":{"type":{"resolvedName":"Spacer"},"isCanvas":false,"props":{"height":20},"displayName":"Spacer","parent":"ROOT","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}},"welcome-text":{"type":{"resolvedName":"Text"},"isCanvas":false,"props":{"text":"Start building your website by dragging components from the left sidebar. Click on any component to edit its properties in the right panel.","fontSize":16,"textAlign":"center","color":"var(--section-text-muted)"},"displayName":"Text","parent":"ROOT","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}},"welcome-spacer-2":{"type":{"resolvedName":"Spacer"},"isCanvas":false,"props":{"height":40},"displayName":"Spacer","parent":"ROOT","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}},"welcome-buttons":{"type":{"resolvedName":"Container"},"isCanvas":true,"props":{"flexDirection":"row","justifyContent":"center","gap":20,"backgroundColor":"transparent","padding":0},"displayName":"Container","parent":"ROOT","custom":{},"hidden":false,"nodes":["btn-get-started","btn-learn-more"],"linkedNodes":{}},"btn-get-started":{"type":{"resolvedName":"Button"},"isCanvas":false,"props":{"text":"Get Started","size":"lg","variant":"solid"},"displayName":"Button","parent":"welcome-buttons","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}},"btn-learn-more":{"type":{"resolvedName":"Button"},"is Canvas":false,"props":{"text":"Learn More","size":"lg","variant":"outline"},"displayName":"Button","parent":"welcome-buttons","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}}}';
 
 // Custom render component for hover effects
 const RenderNode = ({ render }: { render: React.ReactNode }) => {
@@ -151,16 +161,6 @@ const HoverIndicator = ({ isPreview, containerRef }: { isPreview: boolean; conta
         <div className="hover-indicator" style={style}>
             <div className="hover-label-container">
                 <div className="hover-label">
-                    {nodeId && (
-                        <div
-                            ref={(ref) => {
-                                if (ref) connectors.drag(ref, nodeId);
-                            }}
-                            className="hover-drag-handle"
-                        >
-                            <GripVertical size={12} />
-                        </div>
-                    )}
                     <span className="hover-name">{name}</span>
                     {nodeId && (
                         <button
@@ -172,6 +172,70 @@ const HoverIndicator = ({ isPreview, containerRef }: { isPreview: boolean; conta
                             title="Edit"
                         >
                             <Pencil size={12} />
+                        </button>
+                    )}
+                    {nodeId && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                try {
+                                    // Get the parent and position
+                                    const currentNode = query.node(nodeId).get();
+                                    const parentId = currentNode.data.parent;
+                                    if (parentId) {
+                                        // Get the serialized node tree
+                                        const nodeTree = query.node(nodeId).toNodeTree();
+                                        const parentNode = query.node(parentId).get();
+                                        const currentIndex = parentNode.data.nodes?.indexOf(nodeId) ?? -1;
+
+                                        // Generate new IDs for all nodes in the tree
+                                        const generateId = () => Math.random().toString(36).substring(2, 12);
+                                        const oldToNewId: Record<string, string> = {};
+
+                                        // Create fresh node tree with new IDs (deep clone)
+                                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                                        const freshNodes: Record<string, any> = {};
+                                        Object.entries(nodeTree.nodes).forEach(([oldId, node]) => {
+                                            const newId = generateId();
+                                            oldToNewId[oldId] = newId;
+                                            // Deep clone the node
+                                            freshNodes[newId] = JSON.parse(JSON.stringify(node));
+                                        });
+
+                                        // Update parent references and child node arrays
+                                        Object.keys(freshNodes).forEach((newId) => {
+                                            const node = freshNodes[newId];
+                                            if (node.data.parent && oldToNewId[node.data.parent]) {
+                                                node.data.parent = oldToNewId[node.data.parent];
+                                            }
+                                            if (node.data.nodes) {
+                                                node.data.nodes = node.data.nodes.map((childId: string) => oldToNewId[childId] || childId);
+                                            }
+                                            if (node.data.linkedNodes) {
+                                                const newLinkedNodes: Record<string, string> = {};
+                                                Object.entries(node.data.linkedNodes).forEach(([key, linkedId]) => {
+                                                    newLinkedNodes[key] = oldToNewId[linkedId as string] || linkedId as string;
+                                                });
+                                                node.data.linkedNodes = newLinkedNodes;
+                                            }
+                                        });
+
+                                        const freshTree = {
+                                            rootNodeId: oldToNewId[nodeTree.rootNodeId],
+                                            nodes: freshNodes
+                                        };
+
+                                        // Add the cloned tree after current node
+                                        actions.addNodeTree(freshTree, parentId, currentIndex + 1);
+                                    }
+                                } catch (err) {
+                                    console.error('Failed to duplicate node:', err);
+                                }
+                            }}
+                            className="hover-copy-button"
+                            title="Duplicate"
+                        >
+                            <Copy size={12} />
                         </button>
                     )}
                     {nodeId && (
@@ -210,6 +274,7 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
     const [pages, setPages] = useState<Page[]>([]);
     const [activePageId, setActivePageId] = useState<string>("");
     const [isLoading, setIsLoading] = useState(true);
+    const [isPageLoading, setIsPageLoading] = useState(false);
     const [designSettings, setDesignSettings] = useState<DesignSettings>(defaultDesignSettings);
 
     const { selectedNodeId } = useEditor((state) => {
@@ -251,16 +316,22 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
                 const initialPage = data[0];
                 console.log('Setting activePageId to:', initialPage._id);
                 setActivePageId(initialPage._id);
+                setIsPageLoading(true);
 
                 // Check if page has saved data from backend
                 if (initialPage.data && initialPage.data.trim() !== '') {
                     console.log('Loading saved page data from backend');
-                    setTimeout(() => actions.deserialize(initialPage.data), 0);
+                    try {
+                        actions.deserialize(initialPage.data);
+                    } catch (e) {
+                        console.error("Failed to deserialize page data", e);
+                    }
                 } else {
-                    console.log('No saved data found, showing blank canvas');
-                    // Only show blank canvas if there's no data saved
-                    actions.deserialize('{"ROOT":{"type":{"resolvedName":"Container"},"isCanvas":true,"props":{"backgroundColor":"var(--section-bg)","padding":40,"minHeight":600},"displayName":"Container","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}}}');
+                    console.log('No saved data found, showing welcome template');
+                    actions.deserialize(DEFAULT_PAGE_DATA);
                 }
+
+                setIsPageLoading(false);
 
                 // Load design settings if available
                 if (initialPage.designSettings) {
@@ -275,7 +346,10 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
     };
 
     const savePageData = async () => {
-        if (!activePageId) return;
+        if (!activePageId || isPageLoading || isLoading) {
+            console.log('Skipping save: still loading');
+            return;
+        }
         const currentData = query.serialize();
         try {
             await api.updatePage(activePageId, { data: currentData, designSettings });
@@ -300,12 +374,21 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
         await savePageData();
 
         setActivePageId(id);
+        setIsPageLoading(true);
         const targetPage = pages.find(p => p._id === id);
-        if (targetPage && targetPage.data) {
-            actions.deserialize(targetPage.data);
-        } else {
-            actions.deserialize('{"ROOT":{"type":{"resolvedName":"Container"},"isCanvas":true,"props":{"backgroundColor":"var(--section-bg)","padding":40,"minHeight":600},"displayName":"Container","custom":{},"hidden":false,"nodes":[],"linkedNodes":{}}}');
+
+        try {
+            if (targetPage && targetPage.data && targetPage.data.trim() !== '') {
+                actions.deserialize(targetPage.data);
+            } else {
+                actions.deserialize(DEFAULT_PAGE_DATA);
+            }
+        } catch (e) {
+            console.error("Failed to deserialize page data on switch", e);
+        } finally {
+            setIsPageLoading(false);
         }
+
         // Load design settings for the new page
         if (targetPage?.designSettings) {
             setDesignSettings(targetPage.designSettings);
@@ -391,6 +474,7 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
                     onViewportChange={setViewport}
                     currentViewport={viewport}
                     onPreview={handlePreview}
+                    isPageLoading={isPageLoading}
                 />
             ) : (
                 <div className={`h-14 px-4 flex items-center justify-between border-b ${isDark ? "bg-zinc-900 border-zinc-800" : "bg-white border-zinc-200"
@@ -432,25 +516,11 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
                 {!isPreviewMode && (
                     <div className="w-16 flex flex-col items-center py-4 gap-4 bg-zinc-900 border-r border-zinc-800 z-20">
                         <button
-                            onClick={() => handleSidebarTabClick("pages")}
-                            className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "pages" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
-                            title="Pages"
-                        >
-                            <PanelsTopLeft size={20} />
-                        </button>
-                        <button
                             onClick={() => handleSidebarTabClick("sections")}
                             className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "sections" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
                             title="Sections"
                         >
                             <Layers size={20} />
-                        </button>
-                        <button
-                            onClick={() => handleSidebarTabClick("presets")}
-                            className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "presets" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
-                            title="Presets"
-                        >
-                            <Rocket size={20} />
                         </button>
                         <button
                             onClick={() => handleSidebarTabClick("components")}
@@ -460,11 +530,25 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
                             <GripVertical size={20} />
                         </button>
                         <button
+                            onClick={() => handleSidebarTabClick("presets")}
+                            className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "presets" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
+                            title="Presets"
+                        >
+                            <Rocket size={20} />
+                        </button>
+                        <button
                             onClick={() => handleSidebarTabClick("design")}
                             className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "design" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
                             title="Design System"
                         >
                             <Paintbrush size={20} />
+                        </button>
+                        <button
+                            onClick={() => handleSidebarTabClick("pages")}
+                            className={`p-3 rounded-xl transition-all ${isLeftSidebarOpen && activeSidebar === "pages" ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20" : "text-zinc-500 hover:text-white"}`}
+                            title="Pages"
+                        >
+                            <PanelsTopLeft size={20} />
                         </button>
                     </div>
                 )}
@@ -523,30 +607,7 @@ const EditorUI = ({ siteId }: { siteId: string }) => {
                                 padding={40}
                                 minHeight={600}
                                 canvas
-                            >
-                                <Heading text="Welcome to PageCraft" level={1} textAlign="center" color="var(--section-text)" />
-                                <Spacer height={20} />
-                                <Text
-                                    text="Start building your website by dragging components from the left sidebar. Click on any component to edit its properties in the right panel."
-                                    fontSize={16}
-                                    textAlign="center"
-                                    color="var(--section-text-muted)"
-                                />
-                                <Spacer height={40} />
-                                <Element
-                                    id="welcome-buttons"
-                                    is={Container}
-                                    flexDirection="row"
-                                    justifyContent="center"
-                                    gap={20}
-                                    backgroundColor="transparent"
-                                    padding={0}
-                                    canvas
-                                >
-                                    <Button text="Get Started" size="lg" variant="solid" />
-                                    <Button text="Learn More" size="lg" variant="outline" />
-                                </Element>
-                            </Element>
+                            />
                         </Frame>
                     </div>
                 </div>

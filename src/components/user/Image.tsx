@@ -3,6 +3,7 @@
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
 import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 
 interface ImageProps {
     src: string;
@@ -14,6 +15,8 @@ interface ImageProps {
     height: string;
 }
 
+interface FullImageProps extends ImageProps, UseAnimationProps { }
+
 export const Image = ({
     src = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60",
     alt = "Image",
@@ -22,13 +25,16 @@ export const Image = ({
     objectFit = "cover",
     width = "100%",
     height = "200px",
-}: Partial<ImageProps>) => {
+    ...animationProps
+}: Partial<FullImageProps>) => {
     const {
         connectors: { connect, drag },
         selected,
     } = useNode((state) => ({
         selected: state.events.selected,
     }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
     const ref = useCallback(
         (node: HTMLDivElement | null) => {
@@ -49,13 +55,17 @@ export const Image = ({
 
     return (
         <div
-            ref={ref}
-            className={`transition-all duration-200 overflow-hidden craft-node ${shadowClasses[shadow]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
+            ref={(node) => {
+                ref(node);
+                elementRef.current = node;
+            }}
+            className={`transition-all duration-200 overflow-hidden craft-node ${animationClassName} ${shadowClasses[shadow]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
                 }`}
             style={{
                 borderRadius: `${borderRadius}px`,
                 width,
                 height,
+                ...animationStyles
             }}
         >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -77,6 +87,7 @@ const propMeta = {
     borderRadius: commonPropMeta.borderRadius,
     shadow: commonPropMeta.shadow,
     objectFit: commonPropMeta.imageFit,
+    ...commonPropMeta.animationProps,
 };
 
 Image.craft = {

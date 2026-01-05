@@ -2,46 +2,51 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Badge } from "../../Badge";
 import { Stat } from "../../Stat";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
 
 interface EventHeroProps {
     gradientFrom?: string;
     gradientTo?: string;
 }
 
+interface FullEventHeroProps extends EventHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     gradientFrom: { type: 'color', label: 'Gradient From', group: PROP_GROUPS.COLORS },
     gradientTo: { type: 'color', label: 'Gradient To', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const EventHero = ({
     gradientFrom = "#7c3aed",
     gradientTo = "#db2777",
-}: EventHeroProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullEventHeroProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <section
-            ref={ref}
-            className="min-h-screen flex items-center py-20 px-8 relative overflow-hidden"
-            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-screen flex items-center py-20 px-8 relative overflow-hidden ${animationClassName}`}
+            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)`, ...animationStyles }}
         >
             {/* Decorative circles */}
             <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />

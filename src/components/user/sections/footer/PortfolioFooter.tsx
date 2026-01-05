@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface PortfolioFooterProps {
     backgroundColor?: string;
@@ -9,6 +11,24 @@ interface PortfolioFooterProps {
     socialLinks?: { label: string; url: string }[];
     copyrightText?: string;
 }
+
+interface FullPortfolioFooterProps extends PortfolioFooterProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Logo Text', group: PROP_GROUPS.CONTENT },
+    copyrightText: { type: 'text', label: 'Copyright Text', group: PROP_GROUPS.CONTENT },
+    socialLinks: {
+        type: 'array',
+        label: 'Social Links',
+        group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            label: { type: 'text', label: 'Label', group: PROP_GROUPS.CONTENT },
+            url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
+        },
+    },
+    ...commonPropMeta.animationProps,
+};
 
 export const PortfolioFooter = ({
     backgroundColor = "transparent",
@@ -19,25 +39,26 @@ export const PortfolioFooter = ({
         { label: "GitHub", url: "#" },
     ],
     copyrightText = "© 2024 John Doe. All rights reserved.",
-}: PortfolioFooterProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullPortfolioFooterProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <footer
-            ref={ref}
-            className="py-12 px-8 border-t"
-            style={{ backgroundColor, borderColor: "var(--editor-border)" }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-12 px-8 border-t ${animationClassName}`}
+            style={{ backgroundColor, borderColor: "var(--editor-border)", ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
                 <div className="flex items-center gap-2">
@@ -61,56 +82,7 @@ export const PortfolioFooter = ({
     );
 };
 
-const PortfolioFooterSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as PortfolioFooterProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">Logo Text</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: PortfolioFooterProps) => { props.logoText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Copyright Text</label>
-                <input
-                    type="text"
-                    value={props.copyrightText || ""}
-                    onChange={(e) => setProp((props: PortfolioFooterProps) => { props.copyrightText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Social Links (JSON)</label>
-                <textarea
-                    value={JSON.stringify(props.socialLinks, null, 2)}
-                    onChange={(e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.value);
-                            setProp((props: PortfolioFooterProps) => { props.socialLinks = parsed; });
-                        } catch (err) { }
-                    }}
-                    className="settings-input w-full h-32 font-mono text-[11px]"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Background Color</label>
-                <input
-                    type="text"
-                    value={props.backgroundColor || ""}
-                    onChange={(e) => setProp((props: PortfolioFooterProps) => { props.backgroundColor = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 PortfolioFooter.craft = {
     displayName: "Portfolio Footer",
@@ -125,6 +97,6 @@ PortfolioFooter.craft = {
         copyrightText: "© 2024 John Doe. All rights reserved.",
     },
     related: {
-        settings: PortfolioFooterSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

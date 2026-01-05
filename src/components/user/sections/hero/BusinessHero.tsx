@@ -9,7 +9,8 @@ import { Button } from "../../Button";
 import { Badge } from "../../Badge";
 import { Emoji } from "../../Emoji";
 import { Stat } from "../../Stat";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface BusinessHeroProps {
     backgroundColor?: string;
@@ -17,20 +18,25 @@ interface BusinessHeroProps {
     accentColor?: string;
 }
 
+interface FullBusinessHeroProps extends BusinessHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
     cardBgColor: { type: 'color', label: 'Stat Card Background', group: PROP_GROUPS.COLORS },
     accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const BusinessHero = ({
     backgroundColor = "var(--section-bg)",
     cardBgColor = "var(--section-card-bg)",
     accentColor = "#10b981",
-}: BusinessHeroProps) => {
+    ...animationProps
+}: FullBusinessHeroProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -39,9 +45,12 @@ export const BusinessHero = ({
 
     return (
         <section
-            ref={ref}
-            className="min-h-[80vh] flex items-center py-20 px-8"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-[80vh] flex items-center py-20 px-8 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto w-full">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">

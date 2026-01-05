@@ -8,28 +8,96 @@ import { Text } from "../../Text";
 import { Badge } from "../../Badge";
 import { Image } from "../../Image";
 import { Spacer } from "../../Spacer";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface ProductShowcaseSectionProps {
     backgroundColor?: string;
+    paddingTop?: number;
+    paddingBottom?: number;
+    containerWidth?: number;
     cardBgColor?: string;
     accentColor?: string;
+    products?: { name: string; price: string; image: string; badge?: string; badgeColor?: string }[];
 }
 
+interface FullProductShowcaseSectionProps extends ProductShowcaseSectionProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
-    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
-    cardBgColor: { type: 'color', label: 'Card Background', group: PROP_GROUPS.COLORS },
-    accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
+    backgroundColor: {
+        type: 'color',
+        label: 'Background Color',
+        group: PROP_GROUPS.COLORS,
+    },
+    paddingTop: {
+        type: 'range',
+        label: 'Padding Top',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    paddingBottom: {
+        type: 'range',
+        label: 'Padding Bottom',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 200,
+        step: 4,
+    },
+    containerWidth: {
+        type: 'range',
+        label: 'Container Width',
+        group: PROP_GROUPS.LAYOUT,
+        min: 800,
+        max: 1600,
+        step: 10,
+    },
+    cardBgColor: {
+        type: 'color',
+        label: 'Card Background',
+        group: PROP_GROUPS.COLORS,
+    },
+    accentColor: {
+        type: 'color',
+        label: 'Accent Color',
+        group: PROP_GROUPS.COLORS,
+    },
+    products: {
+        type: 'array',
+        label: 'Products',
+        group: PROP_GROUPS.CONTENT,
+        arrayItemSchema: {
+            name: { type: 'text', label: 'Name' },
+            price: { type: 'text', label: 'Price' },
+            image: { type: 'image', label: 'Image URL' },
+            badge: { type: 'text', label: 'Badge Text' },
+            badgeColor: { type: 'color', label: 'Badge Color' },
+        }
+    },
+    ...commonPropMeta.animationProps,
 };
 
 export const ProductShowcaseSection = ({
     backgroundColor = "var(--section-bg)",
+    paddingTop = 80,
+    paddingBottom = 80,
+    containerWidth = 1152,
     cardBgColor = "var(--section-card-bg)",
     accentColor = "#7c3aed",
-}: ProductShowcaseSectionProps) => {
+    products = [
+        { name: "Pro Headphones", price: "$299", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300", badge: "New" },
+        { name: "Smart Watch", price: "$199", image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300", badge: "Sale", badgeColor: "#ef4444" },
+        { name: "Wireless Earbuds", price: "$149", image: "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=300" },
+        { name: "Portable Speaker", price: "$89", image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=300", badge: "Popular", badgeColor: "#22c55e" }
+    ],
+    ...animationProps
+}: FullProductShowcaseSectionProps) => {
     const { connectors: { connect, drag } } = useNode();
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -37,8 +105,22 @@ export const ProductShowcaseSection = ({
     );
 
     return (
-        <section ref={ref} className="py-20 px-8" style={{ backgroundColor }}>
-            <div className="max-w-6xl mx-auto">
+        <section
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={animationClassName}
+            style={{
+                backgroundColor,
+                paddingTop: `${paddingTop}px`,
+                paddingBottom: `${paddingBottom}px`,
+                paddingLeft: '32px',
+                paddingRight: '32px',
+                ...animationStyles
+            }}
+        >
+            <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">
                 <Element
                     is={Container}
                     id="products-header"
@@ -65,52 +147,20 @@ export const ProductShowcaseSection = ({
                     gap={24}
                     canvas
                 >
-                    {/* Product 1 */}
-                    <Element is={Container} id="product-1" backgroundColor={cardBgColor} padding={0} borderRadius={16} flexDirection="column" gap={0} canvas>
-                        <Element is={Container} id="product-1-img-wrapper" backgroundColor="transparent" padding={16} flexDirection="column" alignItems="center" canvas>
-                            <Element is={Badge} id="product-1-badge" text="New" backgroundColor={accentColor} textColor="#ffffff" />
-                            <Element is={Image} id="product-1-img" src="https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300" width="150px" height="150px" borderRadius={8} />
-                        </Element>
-                        <Element is={Container} id="product-1-info" backgroundColor="transparent" padding={16} flexDirection="column" gap={4} canvas>
-                            <Element is={Text} id="product-1-name" text="Pro Headphones" fontSize={16} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Text} id="product-1-price" text="$299" fontSize={18} fontWeight="bold" color={accentColor} />
-                        </Element>
-                    </Element>
-
-                    {/* Product 2 */}
-                    <Element is={Container} id="product-2" backgroundColor={cardBgColor} padding={0} borderRadius={16} flexDirection="column" gap={0} canvas>
-                        <Element is={Container} id="product-2-img-wrapper" backgroundColor="transparent" padding={16} flexDirection="column" alignItems="center" canvas>
-                            <Element is={Badge} id="product-2-badge" text="Sale" backgroundColor="#ef4444" textColor="#ffffff" />
-                            <Element is={Image} id="product-2-img" src="https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300" width="150px" height="150px" borderRadius={8} />
-                        </Element>
-                        <Element is={Container} id="product-2-info" backgroundColor="transparent" padding={16} flexDirection="column" gap={4} canvas>
-                            <Element is={Text} id="product-2-name" text="Smart Watch" fontSize={16} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Text} id="product-2-price" text="$199" fontSize={18} fontWeight="bold" color={accentColor} />
-                        </Element>
-                    </Element>
-
-                    {/* Product 3 */}
-                    <Element is={Container} id="product-3" backgroundColor={cardBgColor} padding={0} borderRadius={16} flexDirection="column" gap={0} canvas>
-                        <Element is={Container} id="product-3-img-wrapper" backgroundColor="transparent" padding={16} flexDirection="column" alignItems="center" canvas>
-                            <Element is={Image} id="product-3-img" src="https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=300" width="150px" height="150px" borderRadius={8} />
-                        </Element>
-                        <Element is={Container} id="product-3-info" backgroundColor="transparent" padding={16} flexDirection="column" gap={4} canvas>
-                            <Element is={Text} id="product-3-name" text="Wireless Earbuds" fontSize={16} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Text} id="product-3-price" text="$149" fontSize={18} fontWeight="bold" color={accentColor} />
-                        </Element>
-                    </Element>
-
-                    {/* Product 4 */}
-                    <Element is={Container} id="product-4" backgroundColor={cardBgColor} padding={0} borderRadius={16} flexDirection="column" gap={0} canvas>
-                        <Element is={Container} id="product-4-img-wrapper" backgroundColor="transparent" padding={16} flexDirection="column" alignItems="center" canvas>
-                            <Element is={Badge} id="product-4-badge" text="Popular" backgroundColor="#22c55e" textColor="#ffffff" />
-                            <Element is={Image} id="product-4-img" src="https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=300" width="150px" height="150px" borderRadius={8} />
-                        </Element>
-                        <Element is={Container} id="product-4-info" backgroundColor="transparent" padding={16} flexDirection="column" gap={4} canvas>
-                            <Element is={Text} id="product-4-name" text="Portable Speaker" fontSize={16} fontWeight="600" color="var(--section-text)" />
-                            <Element is={Text} id="product-4-price" text="$89" fontSize={18} fontWeight="bold" color={accentColor} />
-                        </Element>
-                    </Element>
+                    {products.map((product, index) => (
+                        <Container key={index} backgroundColor={cardBgColor} padding={0} borderRadius={16} flexDirection="column" gap={0}>
+                            <Container backgroundColor="transparent" padding={16} flexDirection="column" alignItems="center">
+                                {product.badge && (
+                                    <Badge text={product.badge} backgroundColor={product.badgeColor || accentColor} textColor="#ffffff" />
+                                )}
+                                <Image src={product.image} width="150px" height="150px" borderRadius={8} />
+                            </Container>
+                            <Container backgroundColor="transparent" padding={16} flexDirection="column" gap={4}>
+                                <Text text={product.name} fontSize={16} fontWeight="600" color="var(--section-text)" />
+                                <Text text={product.price} fontSize={18} fontWeight="bold" color={accentColor} />
+                            </Container>
+                        </Container>
+                    ))}
                 </Element>
             </div>
         </section>
@@ -121,8 +171,17 @@ ProductShowcaseSection.craft = {
     displayName: "Products",
     props: {
         backgroundColor: "var(--section-bg)",
+        paddingTop: 80,
+        paddingBottom: 80,
+        containerWidth: 1152,
         cardBgColor: "var(--section-card-bg)",
         accentColor: "#7c3aed",
+        products: [
+            { name: "Pro Headphones", price: "$299", image: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=300", badge: "New" },
+            { name: "Smart Watch", price: "$199", image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=300", badge: "Sale", badgeColor: "#ef4444" },
+            { name: "Wireless Earbuds", price: "$149", image: "https://images.unsplash.com/photo-1572569511254-d8f925fe2cbb?w=300" },
+            { name: "Portable Speaker", price: "$89", image: "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=300", badge: "Popular", badgeColor: "#22c55e" }
+        ],
     },
     related: {
         settings: createUniversalSettings(propMeta),

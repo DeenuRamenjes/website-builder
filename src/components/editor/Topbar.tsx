@@ -25,9 +25,10 @@ interface TopbarProps {
     onViewportChange: (width: string) => void;
     currentViewport: string;
     onPreview?: () => void;
+    isPageLoading?: boolean;
 }
 
-export const Topbar = ({ siteId, activePageId, onViewportChange, currentViewport, onPreview }: TopbarProps) => {
+export const Topbar = ({ siteId, activePageId, onViewportChange, currentViewport, onPreview, isPageLoading }: TopbarProps) => {
     const { actions, query, canUndo, canRedo } = useEditor(
         (state, query) => ({
             enabled: state.options.enabled,
@@ -43,8 +44,8 @@ export const Topbar = ({ siteId, activePageId, onViewportChange, currentViewport
 
     const handleSave = async () => {
         console.log('handleSave called, activePageId:', activePageId);
-        if (!activePageId) {
-            console.log('No activePageId, aborting save');
+        if (!activePageId || isPageLoading) {
+            console.log('No activePageId or page is loading, aborting save');
             return;
         }
         setSaveStatus("saving");

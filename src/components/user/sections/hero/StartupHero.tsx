@@ -2,13 +2,14 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Badge } from "../../Badge";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
 
 interface StartupHeroProps {
     gradientFrom?: string;
@@ -17,11 +18,14 @@ interface StartupHeroProps {
     subheadlineGradientTo?: string;
 }
 
+interface FullStartupHeroProps extends StartupHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     gradientFrom: { type: 'color', label: 'Background Gradient From', group: PROP_GROUPS.COLORS },
     gradientTo: { type: 'color', label: 'Background Gradient To', group: PROP_GROUPS.COLORS },
     subheadlineGradientFrom: { type: 'color', label: 'Subheadline Gradient From', group: PROP_GROUPS.COLORS },
     subheadlineGradientTo: { type: 'color', label: 'Subheadline Gradient To', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const StartupHero = ({
@@ -29,25 +33,26 @@ export const StartupHero = ({
     gradientTo = "#1e1b4b",
     subheadlineGradientFrom = "#a78bfa",
     subheadlineGradientTo = "#f472b6",
-}: StartupHeroProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullStartupHeroProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <section
-            ref={ref}
-            className="min-h-[90vh] flex items-center py-20 px-8"
-            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-[90vh] flex items-center py-20 px-8 ${animationClassName}`}
+            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)`, ...animationStyles }}
         >
             <div className="max-w-4xl mx-auto text-center">
                 <Element

@@ -2,12 +2,16 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 
 interface VideoProps {
     url: string;
     borderRadius: number;
     aspectRatio: "16/9" | "4/3" | "1/1";
 }
+
+interface FullVideoProps extends VideoProps, UseAnimationProps { }
 
 const getEmbedUrl = (url: string): string => {
     // YouTube
@@ -31,13 +35,16 @@ export const Video = ({
     url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     borderRadius = 12,
     aspectRatio = "16/9",
-}: Partial<VideoProps>) => {
+    ...animationProps
+}: Partial<FullVideoProps>) => {
     const {
         connectors: { connect, drag },
         selected,
     } = useNode((state) => ({
         selected: state.events.selected,
     }));
+
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
     const ref = useCallback(
         (node: HTMLDivElement | null) => {
@@ -52,12 +59,16 @@ export const Video = ({
 
     return (
         <div
-            ref={ref}
-            className={`w-full overflow-hidden transition-all duration-200 craft-node ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
+            ref={(node) => {
+                ref(node);
+                elementRef.current = node;
+            }}
+            className={`w-full overflow-hidden transition-all duration-200 craft-node ${animationClassName} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""
                 }`}
             style={{
                 borderRadius: `${borderRadius}px`,
                 aspectRatio,
+                ...animationStyles
             }}
         >
             <iframe
@@ -71,75 +82,25 @@ export const Video = ({
     );
 };
 
-const VideoSettings = () => {
-    const {
-        actions: { setProp },
-        url,
-        borderRadius,
-        aspectRatio,
-    } = useNode((node) => ({
-        url: node.data.props.url,
-        borderRadius: node.data.props.borderRadius,
-        aspectRatio: node.data.props.aspectRatio,
-    }));
-
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">
-                    Video URL
-                </label>
-                <input
-                    type="text"
-                    value={url}
-                    onChange={(e) =>
-                        setProp((props: VideoProps) => (props.url = e.target.value))
-                    }
-                    placeholder="YouTube or Vimeo URL"
-                    className="settings-input w-full"
-                />
-                <p className="text-xs text-zinc-500 mt-1">
-                    Supports YouTube and Vimeo links
-                </p>
-            </div>
-
-            <div>
-                <label className="settings-label">
-                    Aspect Ratio
-                </label>
-                <div className="flex gap-2">
-                    {(["16/9", "4/3", "1/1"] as const).map((ratio) => (
-                        <button
-                            key={ratio}
-                            onClick={() =>
-                                setProp((props: VideoProps) => (props.aspectRatio = ratio))
-                            }
-                            className={`settings-button flex-1 py-2 px-3 rounded-lg text-sm transition-colors ${aspectRatio === ratio ? "active" : ""}`}
-                        >
-                            {ratio}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div>
-                <label className="settings-label">
-                    Border Radius
-                </label>
-                <input
-                    type="range"
-                    min={0}
-                    max={30}
-                    value={borderRadius}
-                    onChange={(e) =>
-                        setProp((props: VideoProps) => (props.borderRadius = parseInt(e.target.value)))
-                    }
-                    className="w-full accent-violet-500"
-                />
-                <span className="text-xs text-zinc-500">{borderRadius}px</span>
-            </div>
-        </div>
-    );
+const propMeta = {
+    url: {
+        type: 'text' as const,
+        label: 'Video URL',
+        group: PROP_GROUPS.CONTENT,
+        placeholder: 'YouTube or Vimeo URL',
+    },
+    aspectRatio: {
+        type: 'select' as const,
+        label: 'Aspect Ratio',
+        group: PROP_GROUPS.STYLE,
+        options: [
+            { label: '16/9', value: '16/9' },
+            { label: '4/3', value: '4/3' },
+            { label: '1/1', value: '1/1' },
+        ],
+    },
+    borderRadius: commonPropMeta.borderRadius,
+    ...commonPropMeta.animationProps,
 };
 
 Video.craft = {
@@ -149,7 +110,7 @@ Video.craft = {
         aspectRatio: "16/9",
     },
     related: {
-        settings: VideoSettings,
+        settings: createUniversalSettings(propMeta),
     },
     displayName: "Video",
 };

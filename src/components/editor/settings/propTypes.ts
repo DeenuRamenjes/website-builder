@@ -15,7 +15,10 @@ export type PropType =
     | 'textAlign'
     | 'fontSize'
     | 'icon'
-    | 'buttonVariant';
+    | 'buttonVariant'
+    | 'animation'
+    | 'hoverAnimation'
+    | 'hidden';
 
 export interface PropMeta {
     type: PropType;
@@ -29,6 +32,7 @@ export interface PropMeta {
     arrayItemSchema?: Record<string, PropMeta>;
     condition?: (props: Record<string, unknown>) => boolean;
     description?: string;
+    onAddItem?: (item: any) => any;
 }
 
 export type PropMetaMap = Record<string, PropMeta>;
@@ -43,6 +47,8 @@ export const PROP_GROUPS = {
     BUTTON: 'Button',
     ITEMS: 'Items',
     STYLE: 'Style',
+    ANIMATIONS: 'Animations',
+    HOVER: 'Hover Effects',
 } as const;
 
 // Standard prop metadata templates for reuse
@@ -278,6 +284,204 @@ export const commonPropMeta = {
             { label: 'Extra Large', value: 'xl' },
         ],
     },
+
+    // Animation props
+    animation: {
+        type: 'select' as const,
+        label: 'Animation',
+        group: PROP_GROUPS.ANIMATIONS,
+        options: [
+            { label: 'None', value: 'none' },
+            { label: 'Fade In', value: 'fade-in' },
+            { label: 'Fade In Up', value: 'fade-in-up' },
+            { label: 'Fade In Down', value: 'fade-in-down' },
+            { label: 'Fade In Left', value: 'fade-in-left' },
+            { label: 'Fade In Right', value: 'fade-in-right' },
+            { label: 'Zoom In', value: 'zoom-in' },
+            { label: 'Zoom Out', value: 'zoom-out' },
+            { label: 'Slide Up', value: 'slide-up' },
+            { label: 'Slide Down', value: 'slide-down' },
+            { label: 'Bounce', value: 'bounce' },
+            { label: 'Pulse', value: 'pulse' },
+            { label: 'Float', value: 'float' },
+        ],
+    },
+    animationDuration: {
+        type: 'range' as const,
+        label: 'Duration (ms)',
+        group: PROP_GROUPS.ANIMATIONS,
+        min: 0,
+        max: 5000,
+        step: 100,
+    },
+    animationDelay: {
+        type: 'range' as const,
+        label: 'Delay (ms)',
+        group: PROP_GROUPS.ANIMATIONS,
+        min: 0,
+        max: 5000,
+        step: 100,
+    },
+    animationIterationCount: {
+        type: 'select' as const,
+        label: 'Iteration',
+        group: PROP_GROUPS.ANIMATIONS,
+        options: [
+            { label: 'Once', value: '1' },
+            { label: 'Infinite', value: 'infinite' },
+        ],
+    },
+    animationTimingFunction: {
+        type: 'select' as const,
+        label: 'Easing',
+        group: PROP_GROUPS.ANIMATIONS,
+        options: [
+            { label: 'Linear', value: 'linear' },
+            { label: 'Ease In', value: 'ease-in' },
+            { label: 'Ease Out', value: 'ease-out' },
+            { label: 'Ease In Out', value: 'ease-in-out' },
+        ],
+    },
+
+    // Hover Animation props
+    hoverAnimation: {
+        type: 'select' as const,
+        label: 'Hover Animation',
+        group: PROP_GROUPS.HOVER,
+        options: [
+            { label: 'None', value: 'none' },
+            { label: 'Grow', value: 'grow' },
+            { label: 'Shrink', value: 'shrink' },
+            { label: 'Float', value: 'float' },
+            { label: 'Glow', value: 'glow' },
+            { label: 'Shadow', value: 'shadow' },
+            { label: 'Rotate', value: 'rotate' },
+            { label: 'Lift', value: 'lift' },
+        ],
+    },
+    hoverScale: {
+        type: 'range' as const,
+        label: 'Hover Scale',
+        group: PROP_GROUPS.HOVER,
+        min: 0.5,
+        max: 1.5,
+        step: 0.05,
+        condition: (props: any) => props.hoverAnimation === 'grow' || props.hoverAnimation === 'shrink',
+    },
+
+    // Scroll Animation props
+    animateOnScroll: {
+        type: 'toggle' as const,
+        label: 'Animate on Scroll',
+        group: PROP_GROUPS.ANIMATIONS,
+    },
+    scrollThreshold: {
+        type: 'range' as const,
+        label: 'Scroll Threshold',
+        group: PROP_GROUPS.ANIMATIONS,
+        min: 0,
+        max: 1,
+        step: 0.1,
+        condition: (props: any) => !!props.animateOnScroll,
+    },
+
+    // Template for all animation props
+    animationProps: {
+        animation: {
+            type: 'select' as const,
+            label: 'Animation',
+            group: PROP_GROUPS.ANIMATIONS,
+            options: [
+                { label: 'None', value: 'none' },
+                { label: 'Fade In', value: 'fade-in' },
+                { label: 'Fade In Up', value: 'fade-in-up' },
+                { label: 'Fade In Down', value: 'fade-in-down' },
+                { label: 'Fade In Left', value: 'fade-in-left' },
+                { label: 'Fade In Right', value: 'fade-in-right' },
+                { label: 'Zoom In', value: 'zoom-in' },
+                { label: 'Zoom Out', value: 'zoom-out' },
+                { label: 'Slide Up', value: 'slide-up' },
+                { label: 'Slide Down', value: 'slide-down' },
+                { label: 'Bounce', value: 'bounce' },
+                { label: 'Pulse', value: 'pulse' },
+                { label: 'Float', value: 'float' },
+            ],
+        },
+        animationDuration: {
+            type: 'range' as const,
+            label: 'Duration (ms)',
+            group: PROP_GROUPS.ANIMATIONS,
+            min: 0,
+            max: 5000,
+            step: 100,
+        },
+        animationDelay: {
+            type: 'range' as const,
+            label: 'Delay (ms)',
+            group: PROP_GROUPS.ANIMATIONS,
+            min: 0,
+            max: 5000,
+            step: 100,
+        },
+        animationIterationCount: {
+            type: 'select' as const,
+            label: 'Iteration',
+            group: PROP_GROUPS.ANIMATIONS,
+            options: [
+                { label: 'Once', value: '1' },
+                { label: 'Infinite', value: 'infinite' },
+            ],
+        },
+        animationTimingFunction: {
+            type: 'select' as const,
+            label: 'Easing',
+            group: PROP_GROUPS.ANIMATIONS,
+            options: [
+                { label: 'Linear', value: 'linear' },
+                { label: 'Ease In', value: 'ease-in' },
+                { label: 'Ease Out', value: 'ease-out' },
+                { label: 'Ease In Out', value: 'ease-in-out' },
+            ],
+        },
+        animateOnScroll: {
+            type: 'toggle' as const,
+            label: 'Animate on Scroll',
+            group: PROP_GROUPS.ANIMATIONS,
+        },
+        scrollThreshold: {
+            type: 'range' as const,
+            label: 'Scroll Threshold',
+            group: PROP_GROUPS.ANIMATIONS,
+            min: 0,
+            max: 1,
+            step: 0.1,
+            condition: (props: any) => !!props.animateOnScroll,
+        },
+        hoverAnimation: {
+            type: 'select' as const,
+            label: 'Hover Animation',
+            group: PROP_GROUPS.HOVER,
+            options: [
+                { label: 'None', value: 'none' },
+                { label: 'Grow', value: 'grow' },
+                { label: 'Shrink', value: 'shrink' },
+                { label: 'Float', value: 'float' },
+                { label: 'Glow', value: 'glow' },
+                { label: 'Shadow', value: 'shadow' },
+                { label: 'Rotate', value: 'rotate' },
+                { label: 'Lift', value: 'lift' },
+            ],
+        },
+        hoverScale: {
+            type: 'range' as const,
+            label: 'Hover Scale',
+            group: PROP_GROUPS.HOVER,
+            min: 0.5,
+            max: 1.5,
+            step: 0.05,
+            condition: (props: any) => props.hoverAnimation === 'grow' || props.hoverAnimation === 'shrink',
+        },
+    },
 };
 
 // CSS variable to hex color mapping (common theme colors)
@@ -304,4 +508,116 @@ export const cssVarToColor = (value: string): string => {
 // Helper to check if a value is a CSS variable
 export const isCssVar = (value: string): boolean => {
     return typeof value === 'string' && value.startsWith('var(');
+};
+
+/**
+ * Common card styling propMeta - spread into any section's propMeta that has array items
+ * Usage: const propMeta = { ...otherProps, ...commonCardStyleMeta };
+ */
+export const commonCardStyleMeta: PropMetaMap = {
+    cardBgColor: {
+        type: 'color',
+        label: 'Card Background',
+        group: PROP_GROUPS.COLORS,
+    },
+    cardPadding: {
+        type: 'range',
+        label: 'Card Padding',
+        group: PROP_GROUPS.LAYOUT,
+        min: 8,
+        max: 64,
+        step: 4,
+    },
+    cardBorderRadius: {
+        type: 'range',
+        label: 'Card Border Radius',
+        group: PROP_GROUPS.LAYOUT,
+        min: 0,
+        max: 32,
+        step: 2,
+    },
+    cardBorder: {
+        type: 'text',
+        label: 'Card Border',
+        group: PROP_GROUPS.LAYOUT,
+    },
+    cardShadow: {
+        type: 'select',
+        label: 'Card Shadow',
+        group: PROP_GROUPS.LAYOUT,
+        options: [
+            { label: 'None', value: 'none' },
+            { label: 'Small', value: '0 2px 8px rgba(0,0,0,0.1)' },
+            { label: 'Medium', value: '0 4px 16px rgba(0,0,0,0.15)' },
+            { label: 'Large', value: '0 8px 32px rgba(0,0,0,0.2)' },
+        ],
+    },
+    cardGap: {
+        type: 'range',
+        label: 'Card Gap',
+        group: PROP_GROUPS.LAYOUT,
+        min: 8,
+        max: 48,
+        step: 4,
+    },
+};
+
+/**
+ * Common text styling propMeta for array item content
+ */
+export const commonItemTextMeta: PropMetaMap = {
+    primaryTextColor: {
+        type: 'color',
+        label: 'Primary Text Color',
+        group: PROP_GROUPS.TYPOGRAPHY,
+    },
+    primaryTextSize: {
+        type: 'range',
+        label: 'Primary Text Size',
+        group: PROP_GROUPS.TYPOGRAPHY,
+        min: 12,
+        max: 32,
+        step: 1,
+    },
+    secondaryTextColor: {
+        type: 'color',
+        label: 'Secondary Text Color',
+        group: PROP_GROUPS.TYPOGRAPHY,
+    },
+    secondaryTextSize: {
+        type: 'range',
+        label: 'Secondary Text Size',
+        group: PROP_GROUPS.TYPOGRAPHY,
+        min: 10,
+        max: 24,
+        step: 1,
+    },
+    accentColor: {
+        type: 'color',
+        label: 'Accent Color',
+        group: PROP_GROUPS.COLORS,
+    },
+};
+
+/**
+ * Default values for card styling props
+ */
+export const defaultCardStyleProps = {
+    cardBgColor: "var(--section-card-bg)",
+    cardPadding: 32,
+    cardBorderRadius: 16,
+    cardBorder: "none",
+    cardShadow: "none",
+    cardGap: 16,
+};
+
+/**
+ * Default values for item text styling props
+ */
+export const defaultItemTextProps = {
+    primaryTextColor: "var(--section-text)",
+    primaryTextSize: 16,
+    secondaryTextColor: "var(--section-text-muted)",
+    secondaryTextSize: 14,
+    accentColor: "#7c3aed",
 };

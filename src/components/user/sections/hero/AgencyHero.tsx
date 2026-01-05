@@ -6,7 +6,8 @@ import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface AgencyHeroProps {
     backgroundColor?: string;
@@ -16,12 +17,15 @@ interface AgencyHeroProps {
     decorColor2?: string;
 }
 
+interface FullAgencyHeroProps extends AgencyHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
     gradientFrom: { type: 'color', label: 'Text Gradient From', group: PROP_GROUPS.COLORS },
     gradientTo: { type: 'color', label: 'Text Gradient To', group: PROP_GROUPS.COLORS },
     decorColor1: { type: 'color', label: 'Decoration Color 1', group: PROP_GROUPS.COLORS },
     decorColor2: { type: 'color', label: 'Decoration Color 2', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const AgencyHero = ({
@@ -30,10 +34,12 @@ export const AgencyHero = ({
     gradientTo = "#8b5cf6",
     decorColor1 = "rgba(236, 72, 153, 0.2)",
     decorColor2 = "rgba(139, 92, 246, 0.2)",
-}: AgencyHeroProps) => {
+    ...animationProps
+}: FullAgencyHeroProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -42,9 +48,12 @@ export const AgencyHero = ({
 
     return (
         <section
-            ref={ref}
-            className="min-h-screen flex items-center py-20 px-8 relative overflow-hidden"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-screen flex items-center py-20 px-8 relative overflow-hidden ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="absolute top-20 right-20 w-96 h-96 rounded-full blur-3xl" style={{ backgroundColor: decorColor1 }} />
             <div className="absolute bottom-20 left-20 w-72 h-72 rounded-full blur-3xl" style={{ backgroundColor: decorColor2 }} />

@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface EventFooterProps {
     backgroundColor?: string;
@@ -9,6 +11,24 @@ interface EventFooterProps {
     copyrightText?: string;
     socials?: { label: string; url: string }[];
 }
+
+interface FullEventFooterProps extends EventFooterProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Event Name', group: PROP_GROUPS.CONTENT },
+    copyrightText: { type: 'text', label: 'Copyright Text', group: PROP_GROUPS.CONTENT },
+    socials: {
+        type: 'array',
+        label: 'Social Links',
+        group: PROP_GROUPS.ITEMS,
+        arrayItemSchema: {
+            label: { type: 'text', label: 'Label', group: PROP_GROUPS.CONTENT },
+            url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
+        },
+    },
+    ...commonPropMeta.animationProps,
+};
 
 export const EventFooter = ({
     backgroundColor = "rgba(124, 58, 237, 0.95)",
@@ -19,25 +39,26 @@ export const EventFooter = ({
         { label: "YouTube", url: "#" },
         { label: "LinkedIn", url: "#" },
     ],
-}: EventFooterProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullEventFooterProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <footer
-            ref={ref}
-            className="py-12 px-8 backdrop-blur-md border-t border-white/10"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-12 px-8 backdrop-blur-md border-t border-white/10 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
                 <div>
@@ -82,56 +103,7 @@ export const EventFooter = ({
     );
 };
 
-const EventFooterSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as EventFooterProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="block text-xs font-medium mb-1.5 text-zinc-500 dark:text-zinc-400">Event Name</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: EventFooterProps) => { props.logoText = e.target.value; })}
-                    className="w-full px-3 py-2 text-sm bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-white"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Copyright Text</label>
-                <input
-                    type="text"
-                    value={props.copyrightText || ""}
-                    onChange={(e) => setProp((props: EventFooterProps) => { props.copyrightText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Socials (JSON)</label>
-                <textarea
-                    value={JSON.stringify(props.socials, null, 2)}
-                    onChange={(e) => {
-                        try {
-                            const parsed = JSON.parse(e.target.value);
-                            setProp((props: EventFooterProps) => { props.socials = parsed; });
-                        } catch (err) { }
-                    }}
-                    className="settings-input w-full h-32 font-mono text-[11px]"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Background Color</label>
-                <input
-                    type="text"
-                    value={props.backgroundColor || ""}
-                    onChange={(e) => setProp((props: EventFooterProps) => { props.backgroundColor = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 EventFooter.craft = {
     displayName: "Event Footer",
@@ -146,6 +118,6 @@ EventFooter.craft = {
         ],
     },
     related: {
-        settings: EventFooterSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

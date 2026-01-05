@@ -2,7 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface FooterLink {
     label: string;
@@ -28,6 +29,8 @@ interface BusinessFooterProps {
     copyrightText?: string;
     copyrightColor?: string;
 }
+
+interface FullBusinessFooterProps extends BusinessFooterProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
@@ -55,6 +58,7 @@ const propMeta: PropMetaMap = {
             url: { type: 'text', label: 'URL', group: PROP_GROUPS.CONTENT },
         },
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const BusinessFooter = ({
@@ -80,10 +84,12 @@ export const BusinessFooter = ({
     linkColor = "var(--section-text-muted)",
     copyrightText = "© 2024 Nexus Corp. All rights reserved.",
     copyrightColor = "var(--section-text-muted)",
-}: BusinessFooterProps) => {
+    ...animationProps
+}: FullBusinessFooterProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -91,7 +97,14 @@ export const BusinessFooter = ({
     );
 
     return (
-        <footer ref={ref} className="py-16 px-8 border-t" style={{ backgroundColor, borderColor }}>
+        <footer
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-16 px-8 border-t ${animationClassName}`}
+            style={{ backgroundColor, borderColor, ...animationStyles }}
+        >
             <div className="max-w-6xl mx-auto">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
                     <div className="md:col-span-2">

@@ -2,6 +2,8 @@
 
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface RestaurantHeaderProps {
     backgroundColor?: string;
@@ -10,30 +12,45 @@ interface RestaurantHeaderProps {
     ctaText?: string;
 }
 
+interface FullRestaurantHeaderProps extends RestaurantHeaderProps, UseAnimationProps { }
+
+const propMeta: PropMetaMap = {
+    backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
+    logoText: { type: 'text', label: 'Restaurant Name', group: PROP_GROUPS.CONTENT },
+    ctaText: { type: 'text', label: 'CTA Button Text', group: PROP_GROUPS.CONTENT },
+    navItems: {
+        type: 'text',
+        label: 'Navigation Items (comma-separated)',
+        group: PROP_GROUPS.ITEMS,
+    },
+    ...commonPropMeta.animationProps,
+};
+
 export const RestaurantHeader = ({
     backgroundColor = "transparent",
     logoText = "La Maison",
     navItems = ["Menu", "Reservations", "About", "Gallery"],
     ctaText = "Book a Table",
-}: RestaurantHeaderProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullRestaurantHeaderProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <header
-            ref={ref}
-            className="py-6 px-8 absolute top-0 left-0 right-0 z-50"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-6 px-8 absolute top-0 left-0 right-0 z-50 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -55,45 +72,7 @@ export const RestaurantHeader = ({
     );
 };
 
-const RestaurantHeaderSettings = () => {
-    const { actions: { setProp }, props } = useNode((node) => ({
-        props: node.data.props as RestaurantHeaderProps,
-    }));
 
-    return (
-        <div className="space-y-4">
-            <div>
-                <label className="settings-label">Restaurant Name</label>
-                <input
-                    type="text"
-                    value={props.logoText || ""}
-                    onChange={(e) => setProp((props: RestaurantHeaderProps) => { props.logoText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">CTA Button Text</label>
-                <input
-                    type="text"
-                    value={props.ctaText || ""}
-                    onChange={(e) => setProp((props: RestaurantHeaderProps) => { props.ctaText = e.target.value; })}
-                    className="settings-input w-full"
-                />
-            </div>
-            <div>
-                <label className="settings-label">Navigation Items (comma-separated)</label>
-                <input
-                    type="text"
-                    value={(props.navItems || []).join(", ")}
-                    onChange={(e) => setProp((props: RestaurantHeaderProps) => {
-                        props.navItems = e.target.value.split(",").map(s => s.trim()).filter(Boolean);
-                    })}
-                    className="settings-input w-full"
-                />
-            </div>
-        </div>
-    );
-};
 
 RestaurantHeader.craft = {
     displayName: "Restaurant Header",
@@ -104,6 +83,6 @@ RestaurantHeader.craft = {
         ctaText: "Book a Table",
     },
     related: {
-        settings: RestaurantHeaderSettings,
+        settings: createUniversalSettings(propMeta),
     },
 };

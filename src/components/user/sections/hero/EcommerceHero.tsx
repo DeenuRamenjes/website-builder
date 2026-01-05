@@ -8,7 +8,8 @@ import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Badge } from "../../Badge";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface EcommerceHeroProps {
     gradientFrom?: string;
@@ -17,11 +18,14 @@ interface EcommerceHeroProps {
     productGradientTo?: string;
 }
 
+interface FullEcommerceHeroProps extends EcommerceHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     gradientFrom: { type: 'color', label: 'Background Gradient From', group: PROP_GROUPS.COLORS },
     gradientTo: { type: 'color', label: 'Background Gradient To', group: PROP_GROUPS.COLORS },
     productGradientFrom: { type: 'color', label: 'Product Card Gradient From', group: PROP_GROUPS.COLORS },
     productGradientTo: { type: 'color', label: 'Product Card Gradient To', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const EcommerceHero = ({
@@ -29,25 +33,26 @@ export const EcommerceHero = ({
     gradientTo = "#16213e",
     productGradientFrom = "#8b5cf6",
     productGradientTo = "#ec4899",
-}: EcommerceHeroProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullEcommerceHeroProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <section
-            ref={ref}
-            className="min-h-[85vh] flex items-center py-20 px-8"
-            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)` }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-[85vh] flex items-center py-20 px-8 ${animationClassName}`}
+            style={{ background: `linear-gradient(135deg, ${gradientFrom} 0%, ${gradientTo} 100%)`, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto w-full">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">

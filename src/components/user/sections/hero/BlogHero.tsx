@@ -8,7 +8,8 @@ import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Badge } from "../../Badge";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface BlogHeroProps {
     backgroundColor?: string;
@@ -17,11 +18,14 @@ interface BlogHeroProps {
     cardBorderColor?: string;
 }
 
+interface FullBlogHeroProps extends BlogHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
     accentColor: { type: 'color', label: 'Accent Color', group: PROP_GROUPS.COLORS },
     cardBgColor: { type: 'color', label: 'Card Background', group: PROP_GROUPS.COLORS },
     cardBorderColor: { type: 'color', label: 'Card Border', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const BlogHero = ({
@@ -29,10 +33,12 @@ export const BlogHero = ({
     accentColor = "#06b6d4",
     cardBgColor = "var(--section-card-bg)",
     cardBorderColor = "var(--editor-border)",
-}: BlogHeroProps) => {
+    ...animationProps
+}: FullBlogHeroProps) => {
     const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) connect(drag(node));
         },
@@ -40,7 +46,14 @@ export const BlogHero = ({
     );
 
     return (
-        <section ref={ref} className="py-20 px-8" style={{ backgroundColor }}>
+        <section
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`py-20 px-8 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
+        >
             <div className="max-w-6xl mx-auto">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
                     <Element

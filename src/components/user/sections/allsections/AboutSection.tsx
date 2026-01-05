@@ -8,7 +8,8 @@ import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Image } from "../../Image";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 
 interface AboutSectionProps {
     backgroundColor?: string;
@@ -16,6 +17,8 @@ interface AboutSectionProps {
     paddingBottom?: number;
     containerWidth?: number;
 }
+
+interface FullAboutSectionProps extends AboutSectionProps, UseAnimationProps { }
 
 const propMeta: PropMetaMap = {
     backgroundColor: {
@@ -47,6 +50,7 @@ const propMeta: PropMetaMap = {
         max: 1600,
         step: 10,
     },
+    ...commonPropMeta.animationProps,
 };
 
 export const AboutSection = ({
@@ -54,12 +58,15 @@ export const AboutSection = ({
     paddingTop = 80,
     paddingBottom = 80,
     containerWidth = 1152,
-}: AboutSectionProps) => {
+    ...animationProps
+}: FullAboutSectionProps) => {
     const {
         connectors: { connect, drag },
     } = useNode();
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) {
                 connect(drag(node));
@@ -70,13 +77,18 @@ export const AboutSection = ({
 
     return (
         <section
-            ref={ref}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={animationClassName}
             style={{
                 backgroundColor,
                 paddingTop: `${paddingTop}px`,
                 paddingBottom: `${paddingBottom}px`,
                 paddingLeft: '32px',
-                paddingRight: '32px'
+                paddingRight: '32px',
+                ...animationStyles
             }}
         >
             <div style={{ maxWidth: `${containerWidth}px` }} className="mx-auto">

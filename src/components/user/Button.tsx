@@ -3,6 +3,7 @@
 import React, { useCallback } from "react";
 import { useNode } from "@craftjs/core";
 import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 
 interface ButtonProps {
     text: string;
@@ -17,6 +18,8 @@ interface ButtonProps {
     openInNewTab: boolean;
 }
 
+interface FullButtonProps extends ButtonProps, UseAnimationProps { }
+
 export const Button = ({
     text = "Click me",
     size = "md",
@@ -28,7 +31,8 @@ export const Button = ({
     href = "",
     linkType = "none",
     openInNewTab = false,
-}: Partial<ButtonProps>) => {
+    ...animationProps
+}: Partial<FullButtonProps>) => {
     const {
         connectors: { connect, drag },
         selected,
@@ -36,7 +40,9 @@ export const Button = ({
         selected: state.events.selected,
     }));
 
-    const ref = useCallback(
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
+
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
             if (node) {
                 connect(drag(node));
@@ -88,18 +94,26 @@ export const Button = ({
         }
     };
 
-    const commonClassName = `font-medium cursor-pointer hover:opacity-80 craft-node ${sizeClasses[size]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""}`;
+    const commonClassName = `font-medium cursor-pointer hover:opacity-80 craft-node ${animationClassName} ${sizeClasses[size]} ${selected ? "ring-2 ring-violet-500 ring-offset-2" : ""}`;
+
+    const combinedStyles = {
+        ...getStyles(),
+        ...animationStyles
+    };
 
     // If link is set and not "none", render as an anchor
     if (linkType !== "none" && href) {
         return (
             <a
-                ref={ref}
+                ref={(node) => {
+                    nodeRef(node);
+                    elementRef.current = node;
+                }}
                 href={href}
                 target={openInNewTab ? "_blank" : "_self"}
                 rel={openInNewTab ? "noopener noreferrer" : undefined}
                 className={commonClassName}
-                style={getStyles()}
+                style={combinedStyles}
             >
                 {text}
             </a>
@@ -108,9 +122,12 @@ export const Button = ({
 
     return (
         <button
-            ref={ref}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
             className={commonClassName}
-            style={getStyles()}
+            style={combinedStyles}
         >
             {text}
         </button>
@@ -147,6 +164,7 @@ const propMeta = {
         group: PROP_GROUPS.BUTTON,
         condition: (props: any) => props.linkType !== 'none',
     },
+    ...commonPropMeta.animationProps,
 };
 
 Button.craft = {

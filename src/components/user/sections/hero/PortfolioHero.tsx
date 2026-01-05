@@ -2,12 +2,13 @@
 
 import React, { useCallback } from "react";
 import { useNode, Element } from "@craftjs/core";
+import { createUniversalSettings, commonPropMeta, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../../../hooks/useAnimation";
 import { Container } from "../../Container";
 import { Heading } from "../../Heading";
 import { Text } from "../../Text";
 import { Button } from "../../Button";
 import { Emoji } from "../../Emoji";
-import { createUniversalSettings, PropMetaMap, PROP_GROUPS } from "../../../editor/settings";
 
 interface PortfolioHeroProps {
     backgroundColor?: string;
@@ -15,35 +16,39 @@ interface PortfolioHeroProps {
     avatarGradientTo?: string;
 }
 
+interface FullPortfolioHeroProps extends PortfolioHeroProps, UseAnimationProps { }
+
 const propMeta: PropMetaMap = {
     backgroundColor: { type: 'color', label: 'Background Color', group: PROP_GROUPS.COLORS },
     avatarGradientFrom: { type: 'color', label: 'Avatar Gradient From', group: PROP_GROUPS.COLORS },
     avatarGradientTo: { type: 'color', label: 'Avatar Gradient To', group: PROP_GROUPS.COLORS },
+    ...commonPropMeta.animationProps,
 };
 
 export const PortfolioHero = ({
     backgroundColor = "var(--section-bg)",
     avatarGradientFrom = "#7c3aed",
     avatarGradientTo = "#ec4899",
-}: PortfolioHeroProps) => {
-    const {
-        connectors: { connect, drag },
-    } = useNode();
+    ...animationProps
+}: FullPortfolioHeroProps) => {
+    const { connectors: { connect, drag } } = useNode();
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLElement | null) => {
-            if (node) {
-                connect(drag(node));
-            }
+            if (node) connect(drag(node));
         },
         [connect, drag]
     );
 
     return (
         <section
-            ref={ref}
-            className="min-h-[80vh] flex items-center py-20 px-8"
-            style={{ backgroundColor }}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
+            className={`min-h-[80vh] flex items-center py-20 px-8 ${animationClassName}`}
+            style={{ backgroundColor, ...animationStyles }}
         >
             <div className="max-w-6xl mx-auto w-full">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">

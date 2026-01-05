@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNode } from "@craftjs/core";
 import ContentEditable from "react-contenteditable";
 import { createUniversalSettings, commonPropMeta, PROP_GROUPS } from "../editor/settings";
+import { useAnimation, UseAnimationProps } from "../../hooks/useAnimation";
 
 interface HeadingProps {
     text: string;
@@ -14,6 +15,8 @@ interface HeadingProps {
     fontWeight?: string;
 }
 
+interface FullHeadingProps extends HeadingProps, UseAnimationProps { }
+
 export const Heading = ({
     text = "Heading",
     level = 1,
@@ -21,7 +24,8 @@ export const Heading = ({
     textAlign = "left",
     fontSize,
     fontWeight,
-}: Partial<HeadingProps>) => {
+    ...animationProps
+}: Partial<FullHeadingProps>) => {
     const {
         connectors: { connect, drag },
         selected,
@@ -31,8 +35,9 @@ export const Heading = ({
     }));
 
     const [editable, setEditable] = useState(false);
+    const { elementRef, animationStyles, animationClassName } = useAnimation(animationProps);
 
-    const ref = useCallback(
+    const nodeRef = useCallback(
         (node: HTMLDivElement | null) => {
             if (node) {
                 connect(drag(node));
@@ -60,10 +65,14 @@ export const Heading = ({
 
     return (
         <div
-            ref={ref}
+            ref={(node) => {
+                nodeRef(node);
+                elementRef.current = node;
+            }}
             onClick={() => selected && setEditable(true)}
-            className={`cursor-pointer transition-all duration-200 craft-node ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
+            className={`cursor-pointer transition-all duration-200 craft-node ${animationClassName} ${selected ? "outline outline-2 outline-violet-500 outline-offset-2" : ""
                 }`}
+            style={animationStyles}
         >
             <ContentEditable
                 html={text}
@@ -106,6 +115,7 @@ const propMeta = {
     fontWeight: commonPropMeta.fontWeight,
     color: commonPropMeta.color,
     textAlign: commonPropMeta.textAlign,
+    ...commonPropMeta.animationProps,
 };
 
 Heading.craft = {
